@@ -175,7 +175,13 @@ export class MenuService {
 
         const isSelectInput = this.isSelectInput(origin);
         const originRect = this.getOriginClientRect(origin);
-        const minWidth = !isSelectInput ? undefined : originRect.width;
+        /**
+         * The options of a select match their field exactly: the same value for both bounds keeps
+         * the list from being narrower than the field and from growing past it on long labels,
+         * which the items ellipsize instead. A zero-width origin is not laid out yet, so it is
+         * left unpinned rather than collapsing the list to nothing.
+         */
+        const selectWidth = isSelectInput && originRect.width > 0 ? originRect.width : undefined;
 
         const overlayConfig = new OverlayConfig({
             hasBackdrop: !isSelectInput,
@@ -183,7 +189,8 @@ export class MenuService {
             panelClass: ['md3-menu-panel', 'md3-menu-opening', ...(isSelectInput ? ['md3-select-menu'] : [])],
             positionStrategy,
             scrollStrategy: this.getScrollStrategy(config.scrollStrategy),
-            minWidth: minWidth,
+            minWidth: selectWidth,
+            maxWidth: selectWidth,
         });
 
         return {
