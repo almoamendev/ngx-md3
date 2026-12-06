@@ -63,6 +63,35 @@
     </table>
 </div>
 
+<h3>Motion tokens</h3>
+
+<p>
+    The indicator takes its timing from two motion tokens:
+    <code>--md-motion-expressive-slow-effects-duration</code> and
+    <code>--md-motion-expressive-slow-effects-easing</code>.
+</p>
+
+<ul>
+    <li>
+        The rotation follows both tokens through CSS, so a change applies right away.
+    </li>
+    <li>
+        The shape morph runs as an SVG (SMIL) animation, because Safari can't animate the CSS
+        <code>d</code> property. Each indicator reads both tokens once, after its first render.
+        It uses 14&times; the duration token and the easing token for every step. A token you
+        change while an indicator is on screen applies to indicators created afterwards.
+    </li>
+    <li>
+        SMIL easing accepts only values from 0 to 1, so any overshoot in the easing token
+        (a y value above 1 or below 0) is clamped on the morph. The rotation keeps it.
+    </li>
+    <li>
+        If a token is missing or isn't a time in <code>ms</code> or <code>s</code> (duration) or a
+        <code>cubic-bezier()</code> (easing), the morph uses its defaults: 4.2s and
+        <code>cubic-bezier(0.3, 1, 0.3, 1)</code>.
+    </li>
+</ul>
+
 <app-shiki [code]="apiImport"></app-shiki>
 <app-shiki [code]="apiData"></app-shiki>
 <app-shiki [code]="apiUsage" language="html"></app-shiki>
