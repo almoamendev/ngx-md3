@@ -9,6 +9,7 @@ import {
     RadioButton,
     SideSheetBody,
     SideSheetHeader,
+    TypeTitle,
     SideSheetRef,
     Slider,
     StateComponent,
@@ -20,6 +21,7 @@ import {
     selector: 'app-carousel-config',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         IconButton,
         MaterialIcon,

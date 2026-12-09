@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, SideSheetRef, SliderSize, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
+import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, SliderSize, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
 export type SliderValueFormat = 'none' | 'percent' | 'celsius';
 
@@ -8,6 +8,7 @@ export type SliderValueFormat = 'none' | 'percent' | 'celsius';
     selector: 'app-slider-config',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         IconButton,
         MaterialIcon,

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, SideSheetRef, StateComponent, Switch, ToolbarAlignment, ToolbarColor, ToolbarScrollAction, ToolbarType, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
+import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, ToolbarAlignment, ToolbarColor, ToolbarScrollAction, ToolbarType, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 /** `auto` lets the scaffold region pick the orientation. */
 export type ToolbarOrientationChoice = 'horizontal' | 'vertical';
@@ -9,6 +9,7 @@ export type ToolbarOrientationChoice = 'horizontal' | 'vertical';
     selector: 'app-toolbar-config',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         IconButton,
         MaterialIcon,

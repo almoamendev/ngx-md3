@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { IconButton, IconElement, InputElement, ListItem, ListSlot, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, SideSheetRef, StateComponent, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
+import { IconButton, IconElement, InputElement, ListItem, ListSlot, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-grid-config',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         ListItem,
         ListSlot,
