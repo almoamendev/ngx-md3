@@ -11,6 +11,15 @@ export interface SideSheetConfig<D = unknown> {
     type?: SideSheetType;
     inset?: boolean;
     divider?: boolean;
+
+    /**
+     * Width of the sheet, as any CSS length. Only sets `width`: the sheet's min-width (16em)
+     * still applies. Default and standard sheets are capped at 25em; a modal sheet is not
+     * capped, so it can be as wide as the window.
+     *
+     * @default '16em'
+     */
+    width?: string;
     closeExisting?: boolean;
 
     /**

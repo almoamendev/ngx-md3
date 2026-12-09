@@ -109,6 +109,14 @@ interface SideSheetConfig<D = unknown> {
     divider?: boolean;
 
     /**
+     * Width of the sheet, as any CSS length. Only sets width: min-width (16em)
+     * still applies. Default and standard sheets are capped at 25em, modal
+     * sheets can be as wide as the window
+     * @default 16em
+     */
+    width?: string;
+
+    /**
      * Closes the sheets already open on that side instead of stacking
      * on top of them
      * @default false

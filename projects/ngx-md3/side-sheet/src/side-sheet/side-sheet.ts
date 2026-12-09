@@ -18,6 +18,7 @@ import { LayoutService } from '@almoamendev/ngx-md3/core';
         '[class.md3-end]': 'side() === "end"',
         '[class.md3-inset]': 'isInset()',
         '[class.md3-show-divider]': 'showDivider()',
+        '[style.--md3-side-sheet-width]': 'width()',
     },
 })
 export class SideSheet implements AfterContentInit {
@@ -33,6 +34,7 @@ export class SideSheet implements AfterContentInit {
     public readonly sheetType = signal<SideSheetType>(this.config.type ?? 'default');
     public readonly isInset = signal<boolean>(this.config.inset ?? false);
     public readonly showDivider = signal<boolean>(this.config.divider ?? false);
+    public readonly width = signal<string>(this.config.width ?? '16em');
     private readonly resolvedSheetType = computed<SideSheetType>(() => {
         if (this.layoutService.isMedium() || this.layoutService.isCompact()) {
             return 'modal';

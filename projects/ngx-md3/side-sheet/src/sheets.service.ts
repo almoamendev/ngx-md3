@@ -187,6 +187,7 @@ export class SheetsService {
             type: config.type ?? 'default',
             inset: config.inset ?? false,
             divider: config.divider ?? false,
+            width: config.width ?? '16em',
             closeExisting: config.closeExisting ?? false,
             host: config.host ?? 'current',
             scale: config.scale,
