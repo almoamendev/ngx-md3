@@ -9,6 +9,7 @@ import {
     SideSheetBody,
     SideSheetConfig,
     SideSheetHeader,
+    TypeTitle,
     SideSheetRef,
     TypeBody,
 } from '@almoamendev/ngx-md3';
@@ -17,6 +18,7 @@ import {
     selector: 'app-sample-side-sheet',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         SideSheetActions,
         IconButton,

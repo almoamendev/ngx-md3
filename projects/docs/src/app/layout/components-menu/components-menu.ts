@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IconButton, SideSheetHeader, IconElement, MaterialIcon, SideSheetRef, NavigationGroup, NavigationItem, Divider, SideSheetBody, Badge } from '@almoamendev/ngx-md3';
+import { IconButton, SideSheetHeader, TypeTitle, IconElement, MaterialIcon, SideSheetRef, NavigationGroup, NavigationItem, Divider, SideSheetBody, Badge } from '@almoamendev/ngx-md3';
 import { COMPONENT_GROUPS, ComponentEntry, COMPONENTS, componentsInGroup, ungroupedComponents } from '../../components/components.catalog';
 
 interface MenuSection {
@@ -13,6 +13,7 @@ interface MenuSection {
     selector: 'app-components-menu',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         IconButton,
         IconElement,

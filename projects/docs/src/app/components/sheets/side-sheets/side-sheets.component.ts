@@ -33,6 +33,7 @@ export class SideSheetsComponent implements OnDestroy {
 import {
     SheetsService,
     SideSheetHeader, // optional
+    TypeTitle, // optional, for the header title
     SideSheetBody, // optional
     SideSheetActions, // optional
     Button, // optional
@@ -179,8 +180,9 @@ class SideSheetRef<T = unknown, R = unknown> {
 
     public apiUsage: string = `<!-- Component usage -->
 
-<!-- optional sheet header, with an optional leading or trailing icon button -->
-<md3-side-sheet-header title="Details">
+<!-- optional sheet header: project the title with md3-type-title, plus an optional leading or trailing icon button -->
+<md3-side-sheet-header>
+    <md3-type-title size="medium">Details</md3-type-title>
     <button type="button" md3-icon-button trailing button-type="standard" (click)="close()">
         <md3-icon md3-icon-element>close</md3-icon>
     </button>

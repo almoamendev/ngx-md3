@@ -16,6 +16,7 @@ import {
     SheetsService,
     SideSheetBody,
     SideSheetHeader,
+    TypeTitle,
     SideSheetRef,
     TypeBody,
 } from '@almoamendev/ngx-md3';
@@ -26,6 +27,7 @@ import { SampleDialog } from '../sample-dialog/sample-dialog';
     selector: 'app-sample-fullscreen-sheet',
     imports: [
         SideSheetHeader,
+        TypeTitle,
         SideSheetBody,
         IconButton,
         IconElement,
@@ -33,7 +35,8 @@ import { SampleDialog } from '../sample-dialog/sample-dialog';
         TypeBody,
     ],
     template: `
-        <md3-side-sheet-header title="Details">
+        <md3-side-sheet-header>
+            <md3-type-title size="medium">Details</md3-type-title>
             <button type="button" md3-icon-button trailing button-type="standard" (click)="close()">
                 <md3-icon md3-icon-element>close</md3-icon>
             </button>
