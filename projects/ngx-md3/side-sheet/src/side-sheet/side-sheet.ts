@@ -34,7 +34,7 @@ export class SideSheet implements AfterContentInit {
     public readonly sheetType = signal<SideSheetType>(this.config.type ?? 'default');
     public readonly isInset = signal<boolean>(this.config.inset ?? false);
     public readonly showDivider = signal<boolean>(this.config.divider ?? false);
-    public readonly width = signal<string>(this.config.width ?? '16em');
+    public readonly width = signal<string | undefined>(this.config.width);
     private readonly resolvedSheetType = computed<SideSheetType>(() => {
         if (this.layoutService.isMedium() || this.layoutService.isCompact()) {
             return 'modal';
