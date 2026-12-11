@@ -150,3 +150,74 @@ describe('ListReorder', () => {
     expect(plain.querySelector('md3-list-item')?.classList).not.toContain('draggable');
   });
 });
+
+@Component({
+  imports: [List, ListItem, LIST_REORDER],
+  template: `
+    <md3-list draggable (dropped)="drops = drops + 1">
+      <md3-list-item data-item="whole">Whole</md3-list-item>
+      <md3-list-item data-item="handle">
+        Handle
+        <span md3-list-slot="trailing" md3-drag-handle data-handle>::</span>
+      </md3-list-item>
+    </md3-list>
+  `,
+  styles: `md3-list { display: block; width: 200px; } md3-list-item { display: block; height: 40px; }`,
+})
+class HandleListHost {
+  public drops = 0;
+}
+
+describe('ListReorder drag handle', () => {
+  let fixture: ComponentFixture<HandleListHost>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [HandleListHost] }).compileComponents();
+    fixture = TestBed.createComponent(HandleListHost);
+    fixture.detectChanges();
+  });
+
+  function item(name: string): HTMLElement {
+    return fixture.nativeElement.querySelector(`md3-list-item[data-item=${name}]`);
+  }
+
+  function press(target: HTMLElement, dy: number): void {
+    const rect = target.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const fire = (el: EventTarget, type: string, py: number) =>
+      el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: py, button: 0, buttons: 1, detail: 1 }));
+
+    fire(target, 'mousedown', y);
+    fixture.detectChanges();
+    fire(document, 'mousemove', y + 10);
+    fire(document, 'mousemove', y + dy);
+    fixture.detectChanges();
+  }
+
+  function release(): void {
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+    fixture.detectChanges();
+  }
+
+  it('should still drag an item without a handle by the whole item', () => {
+    press(item('whole'), -30);
+
+    expect(fixture.nativeElement.querySelector('.cdk-drag-preview')).not.toBeNull();
+    release();
+  });
+
+  it('should not drag an item with a handle by the rest of the item', () => {
+    press(item('handle'), 30);
+
+    expect(fixture.nativeElement.querySelector('.cdk-drag-preview')).toBeNull();
+    release();
+  });
+
+  it('should drag an item with a handle by its handle', () => {
+    press(item('handle').querySelector('[data-handle]') as HTMLElement, 30);
+
+    expect(fixture.nativeElement.querySelector('.cdk-drag-preview')).not.toBeNull();
+    release();
+  });
+});

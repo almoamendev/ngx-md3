@@ -1,5 +1,5 @@
 import { computed, Directive, effect, inject } from '@angular/core';
-import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { LIST_REORDER_STATE, List, ListItem, ListReorderState } from '@almoamendev/ngx-md3/list';
 
 /**
@@ -52,5 +52,26 @@ export class ListReorderItem {
     }
 }
 
+/**
+ * Limits dragging of the list item it sits in to this element. Items without a handle can still be
+ * dragged by the whole item.
+ *
+ * ```html
+ * <md3-list-item>
+ *   Only the icon drags
+ *   <md3-icon md3-list-slot="trailing" md3-drag-handle>drag_indicator</md3-icon>
+ * </md3-list-item>
+ * ```
+ */
+@Directive({
+    selector: '[md3-drag-handle]',
+    host: {
+        'class': 'md3-drag-handle',
+    },
+    hostDirectives: [CdkDragHandle],
+})
+export class ListDragHandle {
+}
+
 /** Add to a component's `imports` to make its `draggable` lists reorderable. */
-export const LIST_REORDER = [ListReorder, ListReorderItem] as const;
+export const LIST_REORDER = [ListReorder, ListReorderItem, ListDragHandle] as const;

@@ -28,6 +28,25 @@
 
     &.draggable {
         cursor: grab;
+
+        // With a drag handle only the handle starts a drag.
+        &:has(.md3-drag-handle) {
+            cursor: inherit;
+        }
+    }
+
+    // Slots ignore pointer events, but the handle must receive them.
+    ::ng-deep .md3-drag-handle {
+        pointer-events: all;
+        cursor: grab;
+    }
+
+    &:not(.draggable) ::ng-deep .md3-drag-handle {
+        cursor: inherit;
+    }
+
+    &.cdk-drag-preview ::ng-deep .md3-drag-handle {
+        cursor: grabbing;
     }
 
     &.cdk-drag-preview {
