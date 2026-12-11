@@ -195,29 +195,37 @@ describe('ListReorder drag handle', () => {
     fixture.detectChanges();
   }
 
-  function release(): void {
+  /** Releases the pointer; a started drag only finishes once its drop animation emits `dropped`. */
+  async function release(dragged: boolean): Promise<void> {
+    const drops = fixture.componentInstance.drops;
+
     document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+    fixture.detectChanges();
+
+    for (let i = 0; dragged && i < 100 && fixture.componentInstance.drops === drops; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     fixture.detectChanges();
   }
 
-  it('should still drag an item without a handle by the whole item', () => {
+  it('should still drag an item without a handle by the whole item', async () => {
     press(item('whole'), -30);
 
     expect(fixture.nativeElement.querySelector('.cdk-drag-preview')).not.toBeNull();
-    release();
+    await release(true);
   });
 
-  it('should not drag an item with a handle by the rest of the item', () => {
+  it('should not drag an item with a handle by the rest of the item', async () => {
     press(item('handle'), 30);
 
     expect(fixture.nativeElement.querySelector('.cdk-drag-preview')).toBeNull();
-    release();
+    await release(false);
   });
 
-  it('should drag an item with a handle by its handle', () => {
+  it('should drag an item with a handle by its handle', async () => {
     press(item('handle').querySelector('[data-handle]') as HTMLElement, 30);
 
     expect(fixture.nativeElement.querySelector('.cdk-drag-preview')).not.toBeNull();
-    release();
+    await release(true);
   });
 });
