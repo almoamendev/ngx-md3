@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.3
+
+### Fix: blank strip on touch devices
+
+On Android (Chrome and WebView) any `::-webkit-scrollbar` rule turns the native overlay scrollbar into a classic one of fixed width. `.md3-scrollable` styled only the track, so the scrollbar was invisible but still reserved `0.5rem`, which showed as blank padding, most visibly on `[md3-scaffold-pane=main]`.
+
+- The custom scrollbar (`scrollbar-width`, `scrollbar-color`, `::-webkit-scrollbar`, `::-webkit-scrollbar-track`) now applies only inside `@media (hover: hover) and (pointer: fine)`. Touch devices keep the native overlay scrollbar and reserve no space. Mouse users see no change.
+- The scaffold main pane layout rules (height, overflow, padding, scroll-padding) are unchanged.
+
 ## 0.15.0
 
 ### Lists: reorder with the keyboard
