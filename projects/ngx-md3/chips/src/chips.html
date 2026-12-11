@@ -12,7 +12,7 @@
         <ng-content></ng-content>
     </div>
     @if (hasRemove() || trailing()) {
-        <button class="md3-chip-trailing" md3-state-component [class.has-icon]="trailing()" (click)="onTrailingClick($event)">
+        <button type="button" class="md3-chip-trailing" md3-state-component [class.has-icon]="trailing()" (click)="onTrailingClick($event)">
             <ng-content select="[md3-icon-element=trailing]"></ng-content>
 
             @if (hasRemove() && !trailing()) {
