@@ -33,6 +33,9 @@ describe('Toolbar', () => {
     let layout: LayoutService;
 
     beforeEach(async () => {
+        // These tests use scroll-action combinations the toolbar warns about on purpose.
+        spyOn(console, 'warn');
+
         await TestBed.configureTestingModule({
             imports: [Toolbar, TestHost],
         }).compileComponents();
@@ -125,6 +128,9 @@ describe('Toolbar in a scaffold region', () => {
     let toolbars: Toolbar[];
 
     beforeEach(async () => {
+        // The hosted toolbars use scroll-action combinations the toolbar warns about on purpose.
+        spyOn(console, 'warn');
+
         await TestBed.configureTestingModule({
             imports: [TestHost],
         }).compileComponents();

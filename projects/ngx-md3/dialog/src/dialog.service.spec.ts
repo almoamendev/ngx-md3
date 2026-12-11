@@ -16,6 +16,8 @@ describe('DialogService', () => {
   let service: DialogService;
 
   beforeEach(() => {
+    // The full screen dialogs opened here are bare fixtures without md3-layout; the dev-mode hint is noise in this suite.
+    spyOn(console, 'warn');
     TestBed.configureTestingModule({});
     service = TestBed.inject(DialogService);
   });
