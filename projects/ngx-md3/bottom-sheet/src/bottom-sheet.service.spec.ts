@@ -28,6 +28,8 @@ describe('BottomSheetService', () => {
   let service: BottomSheetService;
 
   beforeEach(() => {
+    // The sheets opened here are bare fixtures without a label; the dev-mode hint is noise in this suite.
+    spyOn(console, 'warn');
     TestBed.configureTestingModule({});
     service = TestBed.inject(BottomSheetService);
   });

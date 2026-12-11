@@ -396,9 +396,12 @@ describe('ListReorder keyboard', () => {
 
     expect(messages()[1]).toBe('Moved to position 2 of 5');
     expect(order()).toEqual([1, 2, 3, 4, 5]);
-    expect(row(1).style.transform).toMatch(/40px/);
-    expect(row(1).style.transform).not.toMatch(/-40px/);
-    expect(row(2).style.transform).toMatch(/-40px/);
+    // The rows are as tall as their padding and height make them, not just the 40px height.
+    const height = row(2).getBoundingClientRect().height;
+
+    expect(row(1).style.transform).toContain(`${height}px`);
+    expect(row(1).style.transform).not.toContain(`-${height}px`);
+    expect(row(2).style.transform).toContain(`-${height}px`);
     expect(row(3).style.transform).toBe('');
 
     press(handle(1), 'ArrowUp');
