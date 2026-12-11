@@ -26,6 +26,7 @@ export class ListConfig {
     public listVariant: FormControl = new FormControl<'expressive' | 'baseline'>('expressive');
     public listType: FormControl = new FormControl<'standard' | 'segmented'>('standard');
     public listDraggable: FormControl = new FormControl<boolean>(false);
+    public listDragHandle: FormControl = new FormControl<boolean>(false);
 
     // md3-list-item options
     public supportingText: FormControl = new FormControl<boolean>(true);

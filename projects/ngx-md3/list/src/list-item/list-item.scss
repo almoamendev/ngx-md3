@@ -45,8 +45,29 @@
         cursor: inherit;
     }
 
+    ::ng-deep .md3-drag-handle:focus-visible {
+        outline: var(--outline-width) solid var(--outline-color);
+        outline-offset: var(--outline-offset);
+        border-radius: var(--md-border-radius-full, 50%);
+    }
+
     &.cdk-drag-preview ::ng-deep .md3-drag-handle {
         cursor: grabbing;
+    }
+
+    // Keyboard reordering: the rows are shifted with a transform while an item is picked up.
+    &.cdk-drag.md3-reordering {
+        transition: transform var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing),
+                    box-shadow var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing);
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    &.md3-lifted {
+        z-index: 4;
+        box-shadow: var(--md-shadow-8dp);
     }
 
     &.cdk-drag-preview {

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.15.0
+
+### Lists: reorder with the keyboard
+
+A draggable list could only be reordered with a pointer. The drag handle (`md3-drag-handle`, from `LIST_REORDER`) now works from the keyboard and with screen readers, in every `md3-list[draggable]`, with no change in the app.
+
+- The handle of an item that can be dragged is focusable (`tabindex="0"`) and is a `role="button"` with `aria-roledescription="sortable handle"` and an `aria-label` of "Reorder". An `aria-label` or `aria-labelledby` you set on the handle is kept.
+- <kbd>Space</kbd> or <kbd>Enter</kbd> picks the item up. <kbd>ArrowUp</kbd> and <kbd>ArrowDown</kbd> move it one position, <kbd>Home</kbd> and <kbd>End</kbd> to the first and last position. <kbd>Space</kbd> or <kbd>Enter</kbd> drops it. <kbd>Esc</kbd>, or the handle losing focus, puts it back.
+- The picked up item is lifted and the rows shift to show where it will land, with a transform, so the DOM keeps its order until the app reacts to `dropped`. Rows shift without animation under `prefers-reduced-motion: reduce`. The moved row is scrolled into view and the handle keeps focus, also after the app reordered its data.
+- Every step is announced through the CDK `LiveAnnouncer` (a polite live region): "Picked up Apple, position 1 of 5", "Moved to position 2 of 5", "Dropped at position 2 of 5", "Reorder cancelled".
+- A drop emits the list's `dropped` output with the same shape as a mouse drop: `previousIndex` and `currentIndex` count in the drop list's order, and `item`, `container` and `previousContainer` are set. `isPointerOverContainer` is `false`, `distance` and `dropPoint` are `{ x: 0, y: 0 }` and `event` is the `KeyboardEvent` that dropped the item. A cancelled reorder emits nothing.
+- The handle of an item with `drag-disabled`, and every handle of a list that is not `draggable`, is not focusable, has no role and does nothing on a key press.
+
+New `LIST_REORDER_MESSAGES` token and `provideListReorderMessages()` (from `@almoamendev/ngx-md3/list-reorder`) to translate or reword the handle label, its role description and the announcements. Pass only the strings you want to change.
+
+```ts
+providers: [
+    provideListReorderMessages({
+        handleLabel: 'Neu ordnen',
+        pickedUp: ({ name, position, total }) => `${name} aufgenommen, Position ${position} von ${total}`,
+    }),
+]
+```
+
+Items without an `md3-drag-handle` still drag by the whole item with a pointer, but have no keyboard way to reorder: add a handle to every item of a list that must be accessible.
+
 ## 0.14.0
 
 ### Styles: serve the fonts yourself with `md3-core.scss`
