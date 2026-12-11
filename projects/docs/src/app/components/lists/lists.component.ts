@@ -106,6 +106,10 @@ public draggable = input<boolean, unknown>(false, {
 // md3-list[draggable] (ListReorder, from LIST_REORDER)
 public dropped = output<CdkDragDrop<any>>(); // output
 
+// [md3-drag-handle] (ListDragHandle, from LIST_REORDER)
+// Marker inside an md3-list-item: only this element starts a drag for that item.
+// Items without a handle are dragged by the whole item.
+
 // md3-list-item
 public slotsAlignment = input<'start' | 'center' | 'end'>('center', {
     alias: 'slots-alignment',
@@ -182,6 +186,16 @@ type ListLeadingSize = 'image' | 'small-video' | 'large-video';`;
 <md3-list draggable (dropped)="moveItemInArray(items, $event.previousIndex, $event.currentIndex)">
     @for (item of items; track item) {
         <md3-list-item [drag-disabled]="false">...</md3-list-item>
+    }
+</md3-list>
+
+<!-- md3-drag-handle limits dragging of its item to that element; items without one drag by the whole item -->
+<md3-list draggable (dropped)="moveItemInArray(items, $event.previousIndex, $event.currentIndex)">
+    @for (item of items; track item) {
+        <md3-list-item>
+            <div md3-list-slot="content">{{ item }}</div>
+            <md3-icon md3-list-slot="trailing" md3-drag-handle>drag_indicator</md3-icon>
+        </md3-list-item>
     }
 </md3-list>
 `;
