@@ -110,10 +110,33 @@ export class TextField implements ButtonContext {
                 this.syncNativeInputState(nativeInput);
 
                 if (isTextarea) {
-                    nativeInput.style.height = 'auto';
-                    nativeInput.style.height = nativeInput.scrollHeight + 'px';
+                    this.resizeTextarea(nativeInput);
                 }
             });
+
+            // Size to the initial (possibly multiline) value. Forms directives
+            // such as ngModel write the value asynchronously, so measure again
+            // on the next frame as well.
+            let frame: number | undefined;
+            let resizeObserver: ResizeObserver | undefined;
+            if (isTextarea) {
+                this.resizeTextarea(nativeInput);
+                if (typeof requestAnimationFrame !== 'undefined') {
+                    frame = requestAnimationFrame(() => this.resizeTextarea(nativeInput));
+                }
+
+                // Wrapping changes with the width, so re-measure when it changes.
+                if (typeof ResizeObserver !== 'undefined') {
+                    let lastWidth = nativeInput.clientWidth;
+                    resizeObserver = new ResizeObserver(() => {
+                        if (nativeInput.clientWidth !== lastWidth) {
+                            lastWidth = nativeInput.clientWidth;
+                            this.resizeTextarea(nativeInput);
+                        }
+                    });
+                    resizeObserver.observe(nativeInput);
+                }
+            }
 
             const observer = typeof MutationObserver === 'undefined'
                 ? undefined
@@ -126,6 +149,10 @@ export class TextField implements ButtonContext {
             onCleanup(() => {
                 inputEvents.unsubscribe();
                 observer?.disconnect();
+                resizeObserver?.disconnect();
+                if (frame !== undefined) {
+                    cancelAnimationFrame(frame);
+                }
             });
         });
 
@@ -138,7 +165,15 @@ export class TextField implements ButtonContext {
 
             this.syncControlError(control);
 
-            const controlEvents = control.events.subscribe(() => this.syncControlError(control));
+            const controlEvents = control.events.subscribe(() => {
+                this.syncControlError(control);
+
+                // Programmatic value changes fire no 'input' event.
+                const nativeInput = this.input()?.nativeElement;
+                if (nativeInput?.tagName.toLowerCase() === 'textarea') {
+                    this.resizeTextarea(nativeInput);
+                }
+            });
 
             onCleanup(() => controlEvents.unsubscribe());
         });
@@ -159,6 +194,11 @@ export class TextField implements ButtonContext {
         effect(() => {
             this.syncAriaInvalidAttribute(this.input()?.nativeElement);
         });
+    }
+
+    private resizeTextarea(textarea: HTMLElement): void {
+        textarea.style.height = 'auto';
+        textarea.style.height = textarea.scrollHeight + 'px';
     }
 
     private syncNativeInputState(input: HTMLInputElement): void {
