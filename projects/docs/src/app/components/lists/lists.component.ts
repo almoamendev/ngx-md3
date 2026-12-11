@@ -41,6 +41,7 @@ export class ListsComponent implements OnDestroy {
     public listVariant = signal<'expressive' | 'baseline'>('expressive');
     public listType = signal<'standard' | 'segmented'>('standard');
     public listDraggable = signal<boolean>(false);
+    public listDragHandle = signal<boolean>(false);
     public items = signal<{ id: number, label: string }[]>([
         { id: 1, label: 'First item' },
         { id: 2, label: 'Second item' },
@@ -109,6 +110,20 @@ public dropped = output<CdkDragDrop<any>>(); // output
 // [md3-drag-handle] (ListDragHandle, from LIST_REORDER)
 // Marker inside an md3-list-item: only this element starts a drag for that item.
 // Items without a handle are dragged by the whole item.
+// The handle is focusable and also reorders with the keyboard (see Usage notes).
+
+// Keyboard reordering strings (from LIST_REORDER), all optional overrides
+export interface ListReorderMessages {
+    handleLabel: string;                    // aria-label of a handle without one, 'Reorder'
+    handleRoleDescription: string;          // aria-roledescription, 'sortable handle'
+    defaultItemName: string;                // name of an item without one, 'item'
+    pickedUp: (a: { name: string; position: number; total: number }) => string;
+    moved: (a: { name: string; position: number; total: number }) => string;
+    dropped: (a: { name: string; position: number; total: number }) => string;
+    cancelled: (a: { name: string }) => string;
+}
+export const LIST_REORDER_MESSAGES: InjectionToken<Partial<ListReorderMessages>>;
+export function provideListReorderMessages(messages: Partial<ListReorderMessages>): Provider;
 
 // md3-list-item
 public slotsAlignment = input<'start' | 'center' | 'end'>('center', {
@@ -198,6 +213,14 @@ type ListLeadingSize = 'image' | 'small-video' | 'large-video';`;
         </md3-list-item>
     }
 </md3-list>
+
+// Translate or reword the keyboard strings, app-wide or in one component's providers
+providers: [
+    provideListReorderMessages({
+        handleLabel: 'Neu ordnen',
+        pickedUp: ({ name, position, total }) => \`\${name} aufgenommen, Position \${position} von \${total}\`,
+    }),
+]
 `;
 
     constructor(
@@ -349,6 +372,10 @@ type ListLeadingSize = 'image' | 'small-video' | 'large-video';`;
         this.configSheet?.componentInstance?.listDraggable.setValue(this.listDraggable());
         this.configSheet?.componentInstance?.listDraggable.registerOnChange(() => {
             this.listDraggable.set(this.configSheet?.componentInstance?.listDraggable.value);
+        });
+        this.configSheet?.componentInstance?.listDragHandle.setValue(this.listDragHandle());
+        this.configSheet?.componentInstance?.listDragHandle.registerOnChange(() => {
+            this.listDragHandle.set(this.configSheet?.componentInstance?.listDragHandle.value);
         });
         
         // md3-list-item options
