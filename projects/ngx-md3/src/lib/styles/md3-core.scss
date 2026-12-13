@@ -487,17 +487,23 @@ md3-badge {
 }
 
 .md3-scrollable {
-    scrollbar-width: thin; /* Firefox */
-    scrollbar-color: rgb(var(--md-scheme-outline-variant)) transparent;
+    // Gated on purpose, do not remove the media query. On Android (Chrome / WebView) any
+    // ::-webkit-scrollbar rule replaces the native overlay scrollbar with a classic one of fixed
+    // width. With a transparent track and an unstyled thumb it is invisible yet still reserves
+    // 0.5rem, which shows up as a blank strip. Touch devices keep the native overlay scrollbar.
+    @media (hover: hover) and (pointer: fine) {
+        scrollbar-width: thin; /* Firefox */
+        scrollbar-color: rgb(var(--md-scheme-outline-variant)) transparent;
 
-    /* Chromium / Safari */
-    &::-webkit-scrollbar {
-        width: 0.5rem;
-        height: 0.5rem;
-    }
+        /* Chromium / Safari */
+        &::-webkit-scrollbar {
+            width: 0.5rem;
+            height: 0.5rem;
+        }
 
-    &::-webkit-scrollbar-track {
-        background: transparent;
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
     }
 
     &[md3-scaffold-pane=main] {

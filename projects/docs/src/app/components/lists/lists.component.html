@@ -145,6 +145,9 @@
                     }
                 </div>
             }
+            @if (listDragHandle()) {
+                <md3-icon md3-list-slot="trailing" md3-drag-handle>drag_indicator</md3-icon>
+            }
         </md3-list-item>
         }
     }
@@ -307,6 +310,24 @@
         If you wrap the item itself in a component, that component also needs <code>LIST_REORDER</code>, the drag preview
         is placed inside your component and the segmented corners treat every item as the first and last one, so
         styling those cases is up to you.
+    </li>
+    <li>
+        <code>md3-drag-handle</code> limits dragging to one element of an item. Items without a handle are dragged by
+        the whole item. The handle is also how a list is reordered with the keyboard, so give every item of a
+        draggable list one when the list must be accessible. Items without a handle can only be reordered with a pointer.
+    </li>
+    <li>
+        Keyboard reordering: Tab to the handle, then press <kbd>Space</kbd> or <kbd>Enter</kbd> to pick the item up.
+        <kbd>&uarr;</kbd> and <kbd>&darr;</kbd> move it one position, <kbd>Home</kbd> and <kbd>End</kbd> move it to the first
+        and last position, <kbd>Space</kbd> or <kbd>Enter</kbd> drops it and <kbd>Esc</kbd> or leaving the handle puts it back.
+        A drop emits <code>dropped</code> like a mouse drop does, a cancelled reorder emits nothing. Each step is announced
+        through a polite live region. Handles of items with <code>drag-disabled</code> and of lists that are not
+        <code>draggable</code> are not focusable.
+    </li>
+    <li>
+        The handle is labelled "Reorder" unless you set an <code>aria-label</code> (or <code>aria-labelledby</code>) on it.
+        To translate or reword that label and the announcements, call <code>provideListReorderMessages()</code> in the
+        providers of your app or component; it takes only the strings you want to change.
     </li>
     <li>Icons in leading or trailing slots should be 24dp.</li>
     <li>Media inside leading slot can be an image or video in any available media size.</li>

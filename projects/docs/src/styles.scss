@@ -147,16 +147,20 @@ pre {
     padding: 1em 1.25em;
     border-radius: 0.5em;
     overflow: auto;
-    scrollbar-width: thin; /* Firefox */
-    scrollbar-color: rgb(var(--md-scheme-outline-variant)) transparent;
 
-    /* Chromium / Safari */
-    &::-webkit-scrollbar {
-        width: 0.5rem;
-        height: 0.5rem;
-    }
+    // Fine pointers only: on Android a ::-webkit-scrollbar rule reserves an invisible gutter.
+    @media (hover: hover) and (pointer: fine) {
+        scrollbar-width: thin; /* Firefox */
+        scrollbar-color: rgb(var(--md-scheme-outline-variant)) transparent;
 
-    &::-webkit-scrollbar-track {
-        background: transparent;
+        /* Chromium / Safari */
+        &::-webkit-scrollbar {
+            width: 0.5rem;
+            height: 0.5rem;
+        }
+
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
     }
 }

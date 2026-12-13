@@ -8,6 +8,9 @@ describe('FullScreenDialog', () => {
   let fixture: ComponentFixture<FullScreenDialog>;
 
   beforeEach(async () => {
+    // The bare dialog has no md3-layout content; the dev-mode hint is noise in this suite.
+    spyOn(console, 'warn');
+
     await TestBed.configureTestingModule({
       imports: [FullScreenDialog],
       // The CDK dialog container reads its configuration from DI.
