@@ -114,7 +114,7 @@
     }
 
     ::ng-deep [md3-list-slot=content] {
-        flex: 1 1 max-content;
+        flex: 1 1 auto;
         font-size: 1em;
         line-height: 1.5em;
         letter-spacing: 0.03125em;
