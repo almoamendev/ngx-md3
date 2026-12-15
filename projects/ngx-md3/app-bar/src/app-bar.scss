@@ -56,8 +56,7 @@
         .md3-app-bar-leading {
             grid-column: 1;
             justify-self: start;
-            padding-inline-start: 0.25em;
-            padding-inline-end: 0.5em;
+            padding-inline: 0.5em;
             min-width: 1em;
 
             &:empty {
@@ -76,7 +75,7 @@
         .md3-app-bar-trailing {
             grid-column: 3;
             justify-self: end;
-            padding-inline-end: 0.25em;
+            padding-inline-end: 0.5em;
             
             ::ng-deep [md3-app-bar-trailing] {
                 color: var(--foreground-secondary);
