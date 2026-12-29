@@ -48,7 +48,7 @@
             width: calc(100% - var(--active-size) - min(var(--progress) * 1000, var(--gap)));
             border-radius: var(--md-border-radius-large);
             background-color: var(--track-color);
-            transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
+            transition: width var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
         }
     
         .md3-active-indicator {
@@ -59,7 +59,7 @@
             width: var(--active-size);
             border-radius: var(--md-border-radius-large);
             background-color: var(--indicator-color);
-            transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
+            transition: width var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
         }
     
         .md3-stop-indicator {
@@ -72,183 +72,135 @@
             background-color: var(--indicator-color);
         }
     
+        /*
+         * Two lines cross the track. Each has a head and a tail, as fractions of the width,
+         * animated below. Everything not covered by a line is track, kept a gap away from it.
+         * `min(<distance from the edge> * 1000px, gap)` drops the gap when a line is at an edge.
+         */
         &.md3-indeterminate {
-            --multiplier: 6;
-    
-            &::before {
-                content: '';
+            animation:
+                md3-linear-head-1 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                md3-linear-tail-1 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                md3-linear-head-2 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                md3-linear-tail-2 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite;
+
+            .md3-track,
+            .md3-active-indicator,
+            .md3-track-middle,
+            .md3-active-indicator-secondary,
+            .md3-track-trailing {
                 position: absolute;
-                display: block;
                 inset-block: 0;
-                inset-inline-start: auto;
-                height: 100%;
-                width: 60%;
-                border-radius: var(--md-border-radius-large);
-                background-color: var(--track-color);
-                transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
-                animation: md3-indeterminate-track-start calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
-            }
-    
-            .md3-track {
-                width: auto;
-                inset-inline-start: auto;
-                inset-inline-end: 0;
-                animation: md3-indeterminate-track-end calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
-            }
-    
-            .md3-track-secondary {
-                position: absolute;
-                display: block;
-                inset-block: 0;
-                inset-inline-start: 0;
-                height: 100%;
                 width: auto;
                 border-radius: var(--md-border-radius-large);
+                transition: none;
+            }
+
+            .md3-track,
+            .md3-track-middle,
+            .md3-track-trailing {
                 background-color: var(--track-color);
-                animation: md3-indeterminate-track-start-short calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier) / 2) infinite;
             }
-    
-            &::after {
-                content: '';
-                position: absolute;
-                display: block;
-                inset-block: 0;
-                height: 100%;
-                width: 0;
-                border-radius: var(--md-border-radius-large);
-                background-color: var(--track-color);
-                transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
-                animation: md3-indeterminate-track-end-short calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier) / 2) infinite;
-            }
-    
-            .md3-active-indicator {
-                width: auto;
-                inset-inline: auto;
-                animation: md3-indeterminate-indicator calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
-            }
-    
+
+            .md3-active-indicator,
             .md3-active-indicator-secondary {
-                position: absolute;
-                display: block;
-                inset-block: 0;
-                height: 100%;
-                width: auto;
-                border-radius: var(--md-border-radius-large);
                 background-color: var(--indicator-color);
-                animation: md3-indeterminate-indicator-short calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier) / 2) infinite;
+            }
+
+            /* ahead of the first line */
+            .md3-track {
+                inset-inline-start: calc(var(--md3-linear-head-1) * 100% + min(var(--md3-linear-head-1) * 1000px, var(--gap)));
+                inset-inline-end: 0;
+            }
+
+            .md3-active-indicator {
+                inset-inline-start: calc(var(--md3-linear-tail-1) * 100%);
+                inset-inline-end: calc((1 - var(--md3-linear-head-1)) * 100%);
+            }
+
+            /* between the two lines */
+            .md3-track-middle {
+                inset-inline-start: calc(var(--md3-linear-head-2) * 100% + min(var(--md3-linear-head-2) * 1000px, var(--gap)));
+                inset-inline-end: calc((1 - var(--md3-linear-tail-1)) * 100% + min((1 - var(--md3-linear-tail-1)) * 1000px, var(--gap)));
+            }
+
+            .md3-active-indicator-secondary {
+                inset-inline-start: calc(var(--md3-linear-tail-2) * 100%);
+                inset-inline-end: calc((1 - var(--md3-linear-head-2)) * 100%);
+            }
+
+            /* behind the second line */
+            .md3-track-trailing {
+                inset-inline-start: 0;
+                inset-inline-end: calc((1 - var(--md3-linear-tail-2)) * 100% + min((1 - var(--md3-linear-tail-2)) * 1000px, var(--gap)));
             }
         }
     }
-    
-    @keyframes md3-indeterminate-track-start {
-        0% {
-            width: 80%;
-            inset-inline-end: calc(135% + var(--md3-scale, 1) * 0.25rem);
-        }
-        50% {
-            width: 70%;
-        }
-        51% {
-            width: 30%;
-        }
-        60% {
-            width: 30%;
-            inset-inline-end: 0;
-        }
-        70% {
-            width: 0%;
-        }
-        100% {
-            width: 0%;
-            inset-inline-end: 0;
-        }
+}
+
+/* Registered so that the browser can interpolate them. */
+@property --md3-linear-head-1 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --md3-linear-tail-1 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --md3-linear-head-2 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --md3-linear-tail-2 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@keyframes md3-linear-head-1 {
+    0% {
+        --md3-linear-head-1: 0;
     }
-    
-    @keyframes md3-indeterminate-track-end {
-        0% {
-            inset-inline-start: calc(0% + var(--md3-scale, 1) * 0.25rem);
-        }
-        60% {
-            inset-inline-start: calc(190% + var(--md3-scale, 1) * 0.25rem);
-        }
-        100% {
-            inset-inline-start: calc(190% + var(--md3-scale, 1) * 0.25rem);
-        }
+    57.143%,
+    100% {
+        --md3-linear-head-1: 1;
     }
-    
-    @keyframes md3-indeterminate-indicator {
-        0% {
-            inset-inline-start: -35%;
-            inset-inline-end: 100%;
-        }
-        60% {
-            inset-inline-start: calc(100% + var(--md3-scale, 1) * 0.25rem);
-            inset-inline-end: -90%;
-        }
-        100% {
-            inset-inline-start: calc(100% + var(--md3-scale, 1) * 0.25rem);
-            inset-inline-end: -90%;
-        }
+}
+
+@keyframes md3-linear-tail-1 {
+    0%,
+    14.286% {
+        --md3-linear-tail-1: 0;
     }
-    
-    @keyframes md3-indeterminate-track-start-short {
-        0% {
-            opacity: 1;
-            inset-inline-start: 0%;
-            inset-inline-end: calc(300% + var(--md3-scale, 1) * 0.25rem);
-        }
-        50% {
-            inset-inline-start: 0%;
-        }
-        51% {
-            inset-inline-start: 20%;
-        }
-        60% {
-            inset-inline-start: 60%;
-            inset-inline-end: calc(-7% + var(--md3-scale, 1) * 0.25rem);
-        }
-        100% {
-            inset-inline-start: 100%;
-            inset-inline-end: calc(108% + var(--md3-scale, 1) * 0.25rem);
-        }
+    71.429%,
+    100% {
+        --md3-linear-tail-1: 1;
     }
-    
-    @keyframes md3-indeterminate-track-end-short {
-        0% {
-            width: 44%;
-            inset-inline-start: calc(0% + var(--md3-scale, 1) * 0.25rem);
-        }
-        10% {
-            width: 38%;
-        }
-        20% {
-            width: 34%;
-        }
-        30% {
-            width: 28%;
-        }
-        60% {
-            width: 40%;
-            inset-inline-start: calc(108% + var(--md3-scale, 1) * 0.25rem);
-        }
-        100% {
-            width: 0%;
-            inset-inline-start: calc(108% + var(--md3-scale, 1) * 0.25rem);
-        }
+}
+
+@keyframes md3-linear-head-2 {
+    0%,
+    37.143% {
+        --md3-linear-head-2: 0;
     }
-    
-    @keyframes md3-indeterminate-indicator-short {
-        0% {
-            inset-inline-start: -200%;
-            inset-inline-end: 100%;
-        }
-        60% {
-            inset-inline-start: 107%;
-            inset-inline-end: -8%;
-        }
-        100% {
-            inset-inline-start: 107%;
-            inset-inline-end: -8%;
-        }
+    85.714%,
+    100% {
+        --md3-linear-head-2: 1;
+    }
+}
+
+@keyframes md3-linear-tail-2 {
+    0%,
+    51.429% {
+        --md3-linear-tail-2: 0;
+    }
+    100% {
+        --md3-linear-tail-2: 1;
     }
 }
