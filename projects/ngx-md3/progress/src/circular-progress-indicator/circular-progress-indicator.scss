@@ -25,16 +25,15 @@
         /* 4dp gap + one stroke width (for the two round caps), as a percentage of the
            circumference. The radius is 18dp at both thicknesses: (4 + 4) / (2π × 18) × 100. */
         --gap: 7.0736;
+        --stroke: 4; /* in view box units, i.e. dp */
     
         &.md3-thickness-8dp {
             font-size: calc(var(--md3-scale, 1) * 0.5rem);
             --gap: 10.6103; /* (4 + 8) / (2π × 18) × 100 */
+            --stroke: 8;
         }
     
         --size: calc(var(--md3-scale, 1) * 2.25rem + 1em);
-        --stroke: 1em;
-        --center: calc(var(--size) / 2);
-        --radius: calc(var(--size) / 2 - var(--stroke) / 2);
     
         display: inline-block;
         width: var(--size);
@@ -52,10 +51,7 @@
             fill: none;
             stroke-width: var(--stroke);
             stroke-linecap: round;
-            cx: var(--center);
-            cy: var(--center);
-            r: var(--radius);
-            transform-origin: center;
+            transform-origin: 0 0; /* the circle's centre */
             transform: rotate(-90deg); /* start at top */
             transition: stroke-dasharray var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing),
                 stroke-dashoffset var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing),
@@ -70,20 +66,22 @@
             stroke: var(--indicator-color);
         }
 
+        /* Firefox rejects a calc() that resolves to a bare number in stroke-dasharray and
+           stroke-dashoffset, so these are multiplied by 1px (one view box unit). */
         &:not(.md3-indeterminate) {
             .md3-track {
                 /* No gap at 0% (full ring); `--progress * 1000` is an "is above zero" switch. */
                 --track-gap: min(var(--progress) * 1000, var(--gap));
                 --track-length: max(0, 100 - var(--progress) - var(--track-gap) * 2);
 
-                stroke-dasharray: var(--track-length) calc(100 - var(--track-length));
-                stroke-dashoffset: calc(0 - var(--progress) - var(--track-gap));
+                stroke-dasharray: calc(var(--track-length) * 1px) calc((100 - var(--track-length)) * 1px);
+                stroke-dashoffset: calc((0 - var(--progress) - var(--track-gap)) * 1px);
                 /* A zero length dash still paints its round caps, so hide it. */
                 stroke-opacity: min(1, var(--track-length) * 1000);
             }
 
             .md3-active-indicator {
-                stroke-dasharray: var(--progress) calc(100 - var(--progress));
+                stroke-dasharray: calc(var(--progress) * 1px) calc((100 - var(--progress)) * 1px);
                 stroke-opacity: min(1, var(--progress) * 1000);
             }
         }

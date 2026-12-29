@@ -1,6 +1,8 @@
 <div class="md3-indicator-container" [class.md3-thickness-8dp]="thickness() == 8" [class.md3-indeterminate]="indeterminate()" [style.--progress]="progressValue()">
-    <svg class="md3-circlar-indicator">
-        <circle class="md3-track" pathLength="100"></circle>
-        <circle class="md3-active-indicator" pathLength="100"></circle>
+    <!-- Geometry is in attributes so that pathLength is measured against it in every browser.
+         The view box is centred on 0,0 and measured in dp (40dp, or 44dp when thick). -->
+    <svg class="md3-circlar-indicator" [attr.viewBox]="thickness() == 8 ? '-22 -22 44 44' : '-20 -20 40 40'">
+        <circle class="md3-track" r="18" pathLength="100"></circle>
+        <circle class="md3-active-indicator" r="18" pathLength="100"></circle>
     </svg>
 </div>
