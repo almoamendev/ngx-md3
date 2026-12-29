@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-snackbar-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,15 +23,18 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
     styleUrl: './snackbar-config.scss',
 })
 export class SnackbarConfig {
-    public showCloseIcon: FormControl = new FormControl<boolean>(false);
-    public stackedAction: FormControl = new FormControl<boolean>(false);
-    public replaceCurrent: FormControl = new FormControl<boolean>(false);
-    public duration: FormControl = new FormControl<string>('4000');
-    public politeness: FormControl = new FormControl<'polite' | 'assertive'>('polite');
-    public scheme: FormControl = new FormControl<'inherit' | 'light' | 'dark'>('inherit');
-    public direction: FormControl = new FormControl<'ltr' | 'rtl'>('ltr');
-    public position: FormControl = new FormControl<'start' | 'center' | 'end'>('start');
-    public bottomOffset: FormControl = new FormControl<string>('0');
+    public readonly model = signal({
+        showCloseIcon: false,
+        stackedAction: false,
+        replaceCurrent: false,
+        duration: '4000',
+        politeness: 'polite' as 'polite' | 'assertive',
+        scheme: 'inherit' as 'inherit' | 'light' | 'dark',
+        direction: 'ltr' as 'ltr' | 'rtl',
+        position: 'start' as 'start' | 'center' | 'end',
+        bottomOffset: '0',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<SnackbarConfig>

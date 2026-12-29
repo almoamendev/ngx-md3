@@ -1,9 +1,10 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { IconButton, IconElement, LoadingIndicator, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from "@almoamendev/ngx-md3";
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { LoadingConfig } from './loading-config/loading-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-loading-indicators',
     imports: [
@@ -21,6 +22,8 @@ import { LoadingConfig } from './loading-config/loading-config';
 })
 export class LoadingIndicatorsComponent implements OnDestroy {
     private configSheet: SideSheetRef<LoadingConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public contained = signal<boolean>(false);
@@ -67,6 +70,7 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -77,19 +81,19 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.contained.setValue(this.contained());
-        this.configSheet?.componentInstance?.contained.registerOnChange(() => {
-            this.contained.set(this.configSheet?.componentInstance?.contained.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.size.setValue(this.size());
-        this.configSheet?.componentInstance?.size.registerOnChange(() => {
-            this.size.set(this.configSheet?.componentInstance?.size.value);
-        });
-
-        this.configSheet?.componentInstance?.color.setValue(this.color().toString());
-        this.configSheet?.componentInstance?.color.registerOnChange(() => {
-            this.color.set(this.configSheet?.componentInstance?.color.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            contained: this.contained(),
+            size: this.size(),
+            color: this.color(),
+        }, (value) => {
+            this.contained.set(value.contained);
+            this.size.set(value.size);
+            this.color.set(value.color);
+        }, this.injector);
     }
 }

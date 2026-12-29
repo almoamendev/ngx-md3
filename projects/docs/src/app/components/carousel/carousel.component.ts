@@ -1,4 +1,4 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import {
     Button,
     Carousel,
@@ -32,6 +32,7 @@ const PALETTE: string[] = [
     'linear-gradient(135deg, #4a4458, #8e879b)',
 ];
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-carousel',
     imports: [
@@ -52,6 +53,8 @@ const PALETTE: string[] = [
 })
 export class CarouselComponent implements OnDestroy {
     private configSheet: SideSheetRef<CarouselConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public alignment = signal<CarouselAlignment>('start');
@@ -234,6 +237,7 @@ md3-carousel-item {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -250,34 +254,22 @@ md3-carousel-item {
 
     private registerConfigEvents(): void {
         const config = this.configSheet?.componentInstance;
-
         if (!config) {
             return;
         }
 
-        config.alignment.setValue(this.alignment());
-        config.alignment.registerOnChange(() => {
-            this.alignment.set(config.alignment.value);
-        });
-
-        config.itemSize.setValue(this.itemSize());
-        config.itemSize.registerOnChange(() => {
-            this.itemSize.set(Number(config.itemSize.value));
-        });
-
-        config.gap.setValue(this.gap());
-        config.gap.registerOnChange(() => {
-            this.gap.set(Number(config.gap.value));
-        });
-
-        config.itemCount.setValue(this.itemCount());
-        config.itemCount.registerOnChange(() => {
-            this.itemCount.set(Number(config.itemCount.value));
-        });
-
-        config.aspectRatio.setValue(this.aspectRatio());
-        config.aspectRatio.registerOnChange(() => {
-            this.aspectRatio.set(config.aspectRatio.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            alignment: this.alignment(),
+            itemSize: this.itemSize(),
+            gap: this.gap(),
+            itemCount: this.itemCount(),
+            aspectRatio: this.aspectRatio(),
+        }, (value) => {
+            this.alignment.set(value.alignment);
+            this.itemSize.set(Number(value.itemSize));
+            this.gap.set(Number(value.gap));
+            this.itemCount.set(Number(value.itemCount));
+            this.aspectRatio.set(value.aspectRatio);
+        }, this.injector);
     }
 }

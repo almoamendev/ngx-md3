@@ -1,9 +1,9 @@
-import { Component, computed, contentChild, contentChildren, effect, ElementRef, input, signal, Signal, viewChild } from '@angular/core';
-import { AbstractControl, FormControlName } from '@angular/forms';
+import { afterRenderEffect, booleanAttribute, Component, computed, contentChild, contentChildren, effect, ElementRef, input, signal, Signal, viewChild } from '@angular/core';
+import { FormField } from '@angular/forms/signals';
 import { fromEvent, merge } from 'rxjs';
 import { NgClass } from '@angular/common';
 import { IconButton, ButtonContext, MD3_BUTTON_CONTEXT, ButtonSize } from '@almoamendev/ngx-md3/button';
-import { InputElement } from '@almoamendev/ngx-md3/core';
+import { InputElement, boundFieldState } from '@almoamendev/ngx-md3/core';
 import { IconElement } from '@almoamendev/ngx-md3/icon';
 
 @Component({
@@ -30,35 +30,35 @@ export class TextField implements ButtonContext {
     public inputCounter = input<boolean | number>(false, {
         alias: 'input-counter',
     });
-    public control = input<AbstractControl>(undefined, {
-        alias: 'control',
+    /**
+     * Forces the error state on or off, for a host that tracks validity itself, such as
+     * md3-select-field. Leave unset to take it from `[formField]` or native validity.
+     */
+    public error = input<boolean | undefined, unknown>(undefined, {
+        transform: (value) => value === undefined ? undefined : booleanAttribute(value),
     });
 
     private inputContainer = viewChild<ElementRef>('inputContainer');
     private input = contentChild(InputElement);
     private iconElements = contentChildren(IconElement, { descendants: true });
     private iconButtons = contentChildren(IconButton, { descendants: true });
-    private controlName = contentChild(FormControlName);
-    private controlError = signal(false);
+    private formField = contentChild(InputElement, { read: FormField });
+    private fieldState = boundFieldState(this.formField);
     private nativeInputError = signal(false);
     // Tracks the last aria-invalid value this component itself wrote, so
     // hasNativeInputError() can tell a self-authored value apart from one set
     // externally. See hasNativeInputError() for why that distinction matters.
     private lastSyncedAriaInvalid: string | null = null;
 
-    public formControl = computed<AbstractControl | undefined>(() => {
-        if (this.control()) {
-            return this.control();
+    public inputError = computed<boolean>(() => {
+        const error = this.error();
+        if (error !== undefined) {
+            return error;
         }
 
-        return this.controlName()?.control;
-    });
-
-    public inputError = computed<boolean>(() => {
-        const control = this.formControl();
-        if (control) {
-            this.controlError();
-            return this.hasControlError(control);
+        const field = this.fieldState();
+        if (field) {
+            return field.invalid() && (field.touched() || field.dirty());
         }
 
         const input = this.input()?.nativeElement;
@@ -114,9 +114,8 @@ export class TextField implements ButtonContext {
                 }
             });
 
-            // Size to the initial (possibly multiline) value. Forms directives
-            // such as ngModel write the value asynchronously, so measure again
-            // on the next frame as well.
+            // Size to the initial (possibly multiline) value. A value bound from the
+            // template may land later, so measure again on the next frame as well.
             let frame: number | undefined;
             let resizeObserver: ResizeObserver | undefined;
             if (isTextarea) {
@@ -156,26 +155,20 @@ export class TextField implements ButtonContext {
             });
         });
 
-        effect((onCleanup) => {
-            const control = this.formControl();
-            if (!control) {
-                this.controlError.set(false);
+        // A value set on the model fires no 'input' event, so read the input once it is rendered.
+        afterRenderEffect(() => {
+            const field = this.fieldState();
+            const nativeInput = this.input()?.nativeElement;
+            if (!field || !nativeInput) {
                 return;
             }
 
-            this.syncControlError(control);
+            field.controlValue();
+            this.valueLength.set(nativeInput.value.length);
 
-            const controlEvents = control.events.subscribe(() => {
-                this.syncControlError(control);
-
-                // Programmatic value changes fire no 'input' event.
-                const nativeInput = this.input()?.nativeElement;
-                if (nativeInput?.tagName.toLowerCase() === 'textarea') {
-                    this.resizeTextarea(nativeInput);
-                }
-            });
-
-            onCleanup(() => controlEvents.unsubscribe());
+            if (nativeInput.tagName.toLowerCase() === 'textarea') {
+                this.resizeTextarea(nativeInput);
+            }
         });
 
         effect(() => {
@@ -206,10 +199,6 @@ export class TextField implements ButtonContext {
         this.nativeInputError.set(this.hasNativeInputError(input));
     }
 
-    private syncControlError(control: AbstractControl): void {
-        this.controlError.set(this.hasControlError(control));
-    }
-
     private hasNativeInputError(input: HTMLInputElement): boolean {
         const ariaInvalid = input.getAttribute('aria-invalid');
 
@@ -225,10 +214,6 @@ export class TextField implements ButtonContext {
         const externallyFlaggedInvalid = ariaInvalid === 'true' && ariaInvalid !== this.lastSyncedAriaInvalid;
 
         return !input.validity.valid || externallyFlaggedInvalid;
-    }
-
-    private hasControlError(control: AbstractControl): boolean {
-        return control.invalid && (control.touched || control.dirty);
     }
 
     private syncAriaInvalidAttribute(input: HTMLInputElement | undefined): void {

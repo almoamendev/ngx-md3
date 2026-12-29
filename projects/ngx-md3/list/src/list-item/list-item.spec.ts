@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl } from '@angular/forms';
+import { disabled, form, FormField } from '@angular/forms/signals';
 import { Checkbox } from '@almoamendev/ngx-md3/checkbox';
 import { InputElement } from '@almoamendev/ngx-md3/core';
 import { RadioButton } from '@almoamendev/ngx-md3/radio';
@@ -91,12 +91,12 @@ describe('ListItem in a plain list', () => {
 });
 
 @Component({
-  imports: [List, ListItem, ListSlot, Checkbox, RadioButton, Switch, InputElement],
+  imports: [List, ListItem, ListSlot, Checkbox, RadioButton, Switch, InputElement, FormField],
   template: `
     <md3-list>
       <label md3-list-item>
         Checkbox
-        <div md3-list-slot="trailing"><md3-checkbox [control]="checkbox"><input md3-input-element type="checkbox"></md3-checkbox></div>
+        <div md3-list-slot="trailing"><md3-checkbox><input md3-input-element type="checkbox" [formField]="settings.checkbox"></md3-checkbox></div>
       </label>
       <label md3-list-item>
         Radio
@@ -104,14 +104,17 @@ describe('ListItem in a plain list', () => {
       </label>
       <label md3-list-item>
         Switch
-        <div md3-list-slot="trailing"><md3-switch [control]="switch"><input md3-input-element type="checkbox"></md3-switch></div>
+        <div md3-list-slot="trailing"><md3-switch><input md3-input-element type="checkbox" [formField]="settings.switch"></md3-switch></div>
       </label>
     </md3-list>
   `,
 })
 class ControlListHost {
-  public checkbox = new FormControl<boolean | null>(false);
-  public switch = new FormControl(true);
+  public disabled = signal(false);
+  public model = signal({ checkbox: false, switch: true });
+  public settings = form(this.model, (path) => {
+    disabled(path, () => this.disabled());
+  });
 }
 
 describe('ListItem with a selection control', () => {
@@ -131,7 +134,7 @@ describe('ListItem with a selection control', () => {
     items = Array.from(fixture.nativeElement.querySelectorAll('[md3-list-item]'));
   });
 
-  // The controls sync their state from the form control in effects, and the list item reads it
+  // The controls sync their state from the form field in effects, and the list item reads it
   // back in its own, so a change needs a few rounds before it reaches the host classes.
   async function settle(): Promise<void> {
     fixture.detectChanges();
@@ -143,7 +146,7 @@ describe('ListItem with a selection control', () => {
     expect(items[0].classList).not.toContain('md3-selected');
     expect(items[1].classList).not.toContain('md3-selected');
 
-    host.checkbox.setValue(true);
+    host.model.update((model) => ({ ...model, checkbox: true }));
     (items[1].querySelector('input') as HTMLInputElement).click();
     await settle();
 
@@ -156,8 +159,7 @@ describe('ListItem with a selection control', () => {
   });
 
   it('should be disabled while its control is disabled', async () => {
-    host.checkbox.disable();
-    host.switch.disable();
+    host.disabled.set(true);
     await settle();
 
     expect(items[0].classList).toContain('md3-disabled');

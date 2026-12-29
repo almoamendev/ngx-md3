@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-menu-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,12 +23,15 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
     styleUrl: './menu-config.scss',
 })
 export class MenuConfig {
-    public vibrant: FormControl = new FormControl<boolean>(false);
-    public overlapTrigger: FormControl = new FormControl<boolean>(false);
-    public xPosition: FormControl = new FormControl<'start' | 'end' | 'before' | 'after'>('start');
-    public yPosition: FormControl = new FormControl<'above' | 'below'>('below');
-    public darkMode: FormControl = new FormControl<boolean>(true);
-    public direction: FormControl = new FormControl<'ltr' | 'rtl'>('ltr');
+    public readonly model = signal({
+        vibrant: false,
+        overlapTrigger: false,
+        xPosition: 'start' as 'start' | 'end' | 'before' | 'after',
+        yPosition: 'below' as 'above' | 'below',
+        darkMode: true,
+        direction: 'ltr' as 'ltr' | 'rtl',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<MenuConfig>

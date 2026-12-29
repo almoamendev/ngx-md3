@@ -1,10 +1,11 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../components/playground/playground';
 import { Shiki } from '../../components/shiki/shiki';
 import { ScaffoldConfig } from './scaffold-config/scaffold-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
   selector: 'app-scaffold',
   imports: [
@@ -22,6 +23,8 @@ import { ScaffoldConfig } from './scaffold-config/scaffold-config';
 })
 export class ScaffoldComponent implements OnDestroy {
     private configSheet: SideSheetRef<ScaffoldConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public showTopBar = signal<boolean>(true);
@@ -110,6 +113,7 @@ public role = input.required<'main' | 'start' | 'end'>({
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -120,34 +124,25 @@ public role = input.required<'main' | 'start' | 'end'>({
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.showTopBar.setValue(this.showTopBar());
-        this.configSheet?.componentInstance?.showTopBar.registerOnChange(() => {
-            this.showTopBar.set(this.configSheet?.componentInstance?.showTopBar.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.showBottomBar.setValue(this.showBottomBar());
-        this.configSheet?.componentInstance?.showBottomBar.registerOnChange(() => {
-            this.showBottomBar.set(this.configSheet?.componentInstance?.showBottomBar.value);
-        });
-
-        this.configSheet?.componentInstance?.showLeadingRail.setValue(this.showLeadingRail());
-        this.configSheet?.componentInstance?.showLeadingRail.registerOnChange(() => {
-            this.showLeadingRail.set(this.configSheet?.componentInstance?.showLeadingRail.value);
-        });
-
-        this.configSheet?.componentInstance?.showTrailingRail.setValue(this.showTrailingRail());
-        this.configSheet?.componentInstance?.showTrailingRail.registerOnChange(() => {
-            this.showTrailingRail.set(this.configSheet?.componentInstance?.showTrailingRail.value);
-        });
-
-        this.configSheet?.componentInstance?.showStartPane.setValue(this.showStartPane());
-        this.configSheet?.componentInstance?.showStartPane.registerOnChange(() => {
-            this.showStartPane.set(this.configSheet?.componentInstance?.showStartPane.value);
-        });
-
-        this.configSheet?.componentInstance?.showEndPane.setValue(this.showEndPane());
-        this.configSheet?.componentInstance?.showEndPane.registerOnChange(() => {
-            this.showEndPane.set(this.configSheet?.componentInstance?.showEndPane.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            showTopBar: this.showTopBar(),
+            showBottomBar: this.showBottomBar(),
+            showLeadingRail: this.showLeadingRail(),
+            showTrailingRail: this.showTrailingRail(),
+            showStartPane: this.showStartPane(),
+            showEndPane: this.showEndPane(),
+        }, (value) => {
+            this.showTopBar.set(value.showTopBar);
+            this.showBottomBar.set(value.showBottomBar);
+            this.showLeadingRail.set(value.showLeadingRail);
+            this.showTrailingRail.set(value.showTrailingRail);
+            this.showStartPane.set(value.showStartPane);
+            this.showEndPane.set(value.showEndPane);
+        }, this.injector);
     }
 }

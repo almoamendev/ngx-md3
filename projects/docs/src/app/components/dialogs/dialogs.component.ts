@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button, DialogService, Divider, IconButton, IconElement, MaterialIcon, PreviousDialog, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { SampleDialog } from './sample-dialog/sample-dialog';
@@ -7,6 +7,7 @@ import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { DialogConfig } from './dialog-config/dialog-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-dialogs',
     imports: [
@@ -26,6 +27,8 @@ import { DialogConfig } from './dialog-config/dialog-config';
 })
 export class DialogsComponent implements OnDestroy {
     private configSheet: SideSheetRef<DialogConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public showIcon = signal<boolean>(true);
@@ -399,6 +402,7 @@ dialogRef.show();`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -409,29 +413,23 @@ dialogRef.show();`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.showIcon.setValue(this.showIcon());
-        this.configSheet?.componentInstance?.showIcon.registerOnChange(() => {
-            this.showIcon.set(this.configSheet?.componentInstance?.showIcon.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.closeEvents.setValue(this.closeEvents());
-        this.configSheet?.componentInstance?.closeEvents.registerOnChange(() => {
-            this.closeEvents.set(this.configSheet?.componentInstance?.closeEvents.value);
-        });
-
-        this.configSheet?.componentInstance?.darkMode.setValue(this.darkMode());
-        this.configSheet?.componentInstance?.darkMode.registerOnChange(() => {
-            this.darkMode.set(this.configSheet?.componentInstance?.darkMode.value);
-        });
-
-        this.configSheet?.componentInstance?.direction.setValue(this.direction());
-        this.configSheet?.componentInstance?.direction.registerOnChange(() => {
-            this.direction.set(this.configSheet?.componentInstance?.direction.value);
-        });
-
-        this.configSheet?.componentInstance?.previousDialog.setValue(this.previousDialog());
-        this.configSheet?.componentInstance?.previousDialog.registerOnChange(() => {
-            this.previousDialog.set(this.configSheet?.componentInstance?.previousDialog.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            showIcon: this.showIcon(),
+            closeEvents: this.closeEvents(),
+            darkMode: this.darkMode(),
+            direction: this.direction(),
+            previousDialog: this.previousDialog(),
+        }, (value) => {
+            this.showIcon.set(value.showIcon);
+            this.closeEvents.set(value.closeEvents);
+            this.darkMode.set(value.darkMode);
+            this.direction.set(value.direction);
+            this.previousDialog.set(value.previousDialog);
+        }, this.injector);
     }
 }

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button, Divider, IconButton, IconElement, MaterialIcon, MenuService, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { SmapleMenu } from './smaple-menu/smaple-menu';
@@ -6,6 +6,7 @@ import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { MenuConfig } from './menu-config/menu-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-menus',
     imports: [
@@ -25,6 +26,8 @@ import { MenuConfig } from './menu-config/menu-config';
 })
 export class MenusComponent implements OnDestroy {
     private configSheet: SideSheetRef<MenuConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public vibrant = signal<boolean>(false);
@@ -276,6 +279,7 @@ class MenuRef<T = unknown, R = unknown> {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -286,34 +290,25 @@ class MenuRef<T = unknown, R = unknown> {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.vibrant.setValue(this.vibrant());
-        this.configSheet?.componentInstance?.vibrant.registerOnChange(() => {
-            this.vibrant.set(this.configSheet?.componentInstance?.vibrant.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.overlapTrigger.setValue(this.overlapTrigger());
-        this.configSheet?.componentInstance?.overlapTrigger.registerOnChange(() => {
-            this.overlapTrigger.set(this.configSheet?.componentInstance?.overlapTrigger.value);
-        });
-
-        this.configSheet?.componentInstance?.xPosition.setValue(this.xPosition());
-        this.configSheet?.componentInstance?.xPosition.registerOnChange(() => {
-            this.xPosition.set(this.configSheet?.componentInstance?.xPosition.value);
-        });
-
-        this.configSheet?.componentInstance?.yPosition.setValue(this.yPosition());
-        this.configSheet?.componentInstance?.yPosition.registerOnChange(() => {
-            this.yPosition.set(this.configSheet?.componentInstance?.yPosition.value);
-        });
-
-        this.configSheet?.componentInstance?.darkMode.setValue(this.darkMode());
-        this.configSheet?.componentInstance?.darkMode.registerOnChange(() => {
-            this.darkMode.set(this.configSheet?.componentInstance?.darkMode.value);
-        });
-
-        this.configSheet?.componentInstance?.direction.setValue(this.direction());
-        this.configSheet?.componentInstance?.direction.registerOnChange(() => {
-            this.direction.set(this.configSheet?.componentInstance?.direction.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            vibrant: this.vibrant(),
+            overlapTrigger: this.overlapTrigger(),
+            xPosition: this.xPosition(),
+            yPosition: this.yPosition(),
+            darkMode: this.darkMode(),
+            direction: this.direction(),
+        }, (value) => {
+            this.vibrant.set(value.vibrant);
+            this.overlapTrigger.set(value.overlapTrigger);
+            this.xPosition.set(value.xPosition);
+            this.yPosition.set(value.yPosition);
+            this.darkMode.set(value.darkMode);
+            this.direction.set(value.direction);
+        }, this.injector);
     }
 }

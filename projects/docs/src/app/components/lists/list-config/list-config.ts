@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FieldContext, FormField, disabled, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, ListLeadingSize, ListLeadingType, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeLabel, Divider } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-list-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -23,29 +24,49 @@ import { IconButton, IconElement, InputElement, ListLeadingSize, ListLeadingType
 })
 export class ListConfig {
     // md3-list options
-    public listVariant: FormControl = new FormControl<'expressive' | 'baseline'>('expressive');
-    public listType: FormControl = new FormControl<'standard' | 'segmented'>('standard');
-    public listDraggable: FormControl = new FormControl<boolean>(false);
-    public listDragHandle: FormControl = new FormControl<boolean>(false);
+    public readonly model = signal({
+        listVariant: 'expressive' as 'expressive' | 'baseline',
+        listType: 'standard' as 'standard' | 'segmented',
+        listDraggable: false,
+        listDragHandle: false,
+        supportingText: true,
+        itemDisabled: false,
+        itemPrimaryAction: false,
+        itemSlotsAlignment: 'center' as 'start' | 'center' | 'end',
+        itemSelected: false,
+        itemInput: 'checkbox' as 'checkbox' | 'radio' | 'switch',
+        leadingItem: true,
+        leadingType: 'icon' as ListLeadingType,
+        leadingSize: 'image' as ListLeadingSize,
+        leadingInput: false,
+        trailingItem: true,
+        trailingType: 'text',
+        trailingInput: false,
+    });
+    public readonly fields = form(this.model, (path) => {
+        const selectionInput = ({ valueOf }: FieldContext<unknown>) =>
+            (valueOf(path.leadingItem) && valueOf(path.leadingInput))
+            || (valueOf(path.trailingItem) && valueOf(path.trailingInput));
+        const noLeading = ({ valueOf }: FieldContext<unknown>) => !valueOf(path.leadingItem);
+
+        disabled(path.listType, ({ valueOf }) => valueOf(path.listVariant) === 'baseline');
+        disabled(path.itemSelected, (context) => !noLeading(context) && selectionInput(context));
+        disabled(path.itemPrimaryAction, selectionInput);
+        disabled(path.itemInput, (context) => noLeading(context) || !selectionInput(context));
+        disabled(path.itemDisabled, (context) => !selectionInput(context) && !context.valueOf(path.itemPrimaryAction));
+        disabled(path.leadingInput, noLeading);
+        disabled(path.leadingType, (context) => noLeading(context) || context.valueOf(path.leadingInput));
+        disabled(path.leadingSize, (context) => noLeading(context) || context.valueOf(path.leadingInput)
+            || context.valueOf(path.leadingType) !== 'media');
+        disabled(path.trailingInput, ({ valueOf }) => !valueOf(path.trailingItem));
+        disabled(path.trailingType, ({ valueOf }) => !valueOf(path.trailingItem) || valueOf(path.trailingInput));
+    });
 
     // md3-list-item options
-    public supportingText: FormControl = new FormControl<boolean>(true);
-    public itemDisabled: FormControl = new FormControl<boolean>(false);
-    public itemPrimaryAction: FormControl = new FormControl<boolean>(false);
-    public itemSlotsAlignment: FormControl = new FormControl<'start' | 'center' | 'end'>('center');
-    public itemSelected: FormControl = new FormControl<boolean>(false);
-    public itemInput: FormControl = new FormControl<'checkbox' | 'radio' | 'switch'>('checkbox');
 
     // md3-list-leading options
-    public leadingItem: FormControl = new FormControl<boolean>(true);
-    public leadingType: FormControl = new FormControl<ListLeadingType>('icon');
-    public leadingSize: FormControl = new FormControl<ListLeadingSize>('image');
-    public leadingInput: FormControl = new FormControl<boolean>(false);
     
     // md3-list-slot="trailing" options
-    public trailingItem: FormControl = new FormControl<boolean>(true);
-    public trailingType: FormControl = new FormControl<string>('text');
-    public trailingInput: FormControl = new FormControl<boolean>(false);
 
     constructor(
         private sideSheetRef: SideSheetRef<ListConfig>

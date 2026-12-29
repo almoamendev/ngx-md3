@@ -1,9 +1,10 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { Button, ButtonSize, ButtonType, IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { ButtonConfig } from './button-config/button-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-buttons',
     imports: [
@@ -21,6 +22,8 @@ import { ButtonConfig } from './button-config/button-config';
 })
 export class ButtonsComponent implements OnDestroy {
     private configSheet: SideSheetRef<ButtonConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public showIcon = signal<boolean>(true);
@@ -114,6 +117,7 @@ type ButtonType = 'elevated' | 'filled' | 'tonal' | 'outlined' | 'text';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -124,30 +128,24 @@ type ButtonType = 'elevated' | 'filled' | 'tonal' | 'outlined' | 'text';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.showIcon.setValue(this.showIcon());
-        this.configSheet?.componentInstance?.showIcon.registerOnChange(() => {
-            this.showIcon.set(this.configSheet?.componentInstance?.showIcon.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.buttonSize.setValue(this.buttonSize());
-        this.configSheet?.componentInstance?.buttonSize.registerOnChange(() => {
-            this.buttonSize.set(this.configSheet?.componentInstance?.buttonSize.value);
-        });
-
-        this.configSheet?.componentInstance?.buttonType.setValue(this.buttonType());
-        this.configSheet?.componentInstance?.buttonType.registerOnChange(() => {
-            this.buttonType.set(this.configSheet?.componentInstance?.buttonType.value);
-        });
-
-        this.configSheet?.componentInstance?.isSquared.setValue(this.isSquared());
-        this.configSheet?.componentInstance?.isSquared.registerOnChange(() => {
-            this.isSquared.set(this.configSheet?.componentInstance?.isSquared.value);
-        });
-
-        this.configSheet?.componentInstance?.isSelected.setValue(this.isSelected() === null ? 'none' : 'toggle');
-        this.configSheet?.componentInstance?.isSelected.registerOnChange(() => {
-            const selection = this.configSheet?.componentInstance?.isSelected.value;
+        this.configBinding = bindConfig(config.model, {
+            showIcon: this.showIcon(),
+            buttonSize: this.buttonSize(),
+            buttonType: this.buttonType(),
+            isSquared: this.isSquared(),
+            isSelected: this.isSelected() === null ? 'none' : 'toggle',
+        }, (value) => {
+            this.showIcon.set(value.showIcon);
+            this.buttonSize.set(value.buttonSize);
+            this.buttonType.set(value.buttonType);
+            this.isSquared.set(value.isSquared);
+            const selection = value.isSelected;
             this.isSelected.set(selection == 'none' ? null : false);
-        });
+        }, this.injector);
     }
 }

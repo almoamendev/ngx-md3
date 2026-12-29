@@ -9,6 +9,7 @@ export * from './src/input-element';
 export * from './src/state-component';
 export * from './src/dialog-context';
 export * from './src/list-item-control';
+export * from './src/bound-field-state';
 export * from './src/types/viewport-width.type';
 export * from './src/types/viewport-height.type';
 export * from './src/scale';

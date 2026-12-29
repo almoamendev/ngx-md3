@@ -8,26 +8,26 @@
     <div md3-type-body size="large">Type</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipType">
-                <input type="radio" md3-input-element name="chip-type" value="assist">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="assist" [formField]="fields.chipType">
             </md3-radio-button>
             <div md3-type-label size="large">Assist</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipType">
-                <input type="radio" md3-input-element name="chip-type" value="filter">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="filter" [formField]="fields.chipType">
             </md3-radio-button>
             <div md3-type-label size="large">Filter</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipType">
-                <input type="radio" md3-input-element name="chip-type" value="input">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="input" [formField]="fields.chipType">
             </md3-radio-button>
             <div md3-type-label size="large">Input</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipType">
-                <input type="radio" md3-input-element name="chip-type" value="suggestion">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="suggestion" [formField]="fields.chipType">
             </md3-radio-button>
             <div md3-type-label size="large">Suggestion</div>
         </label>
@@ -36,20 +36,20 @@
     <div class="controls-list">
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Leading icon</div>
-            <md3-switch disable-state-layer [control]="leadingIcon">
-                <input type="checkbox" md3-input-element name="leading-icon">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.leadingIcon">
             </md3-switch>
         </label>
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Avatar</div>
-            <md3-switch disable-state-layer [control]="avatar">
-                <input type="checkbox" md3-input-element name="avatar">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.avatar">
             </md3-switch>
         </label>
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Trailing icon</div>
-            <md3-switch disable-state-layer [control]="trailingIcon">
-                <input type="checkbox" md3-input-element name="trailing-icon">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.trailingIcon">
             </md3-switch>
         </label>
     </div>
@@ -57,20 +57,20 @@
     <div md3-type-body size="large">Style</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipStyle">
-                <input type="radio" md3-input-element name="chip-style" value="default">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="default" [formField]="fields.chipStyle">
             </md3-radio-button>
             <div md3-type-label size="large">Default</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipStyle">
-                <input type="radio" md3-input-element name="chip-style" value="surface">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="surface" [formField]="fields.chipStyle">
             </md3-radio-button>
             <div md3-type-label size="large">Surface</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="chipStyle">
-                <input type="radio" md3-input-element name="chip-style" value="elevated">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="elevated" [formField]="fields.chipStyle">
             </md3-radio-button>
             <div md3-type-label size="large">Elevated</div>
         </label>
@@ -79,8 +79,8 @@
     <div class="controls-list">
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Disable chip</div>
-            <md3-switch disable-state-layer [control]="disabled">
-                <input type="checkbox" md3-input-element name="disable-chip">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.disabled">
             </md3-switch>
         </label>
     </div>

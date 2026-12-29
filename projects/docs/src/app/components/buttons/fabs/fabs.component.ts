@@ -1,9 +1,10 @@
-import { Component, effect, OnDestroy, signal } from '@angular/core';
+import { Component, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { FabSize, FabType, FloatingActionButton, IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from "@almoamendev/ngx-md3";
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { FabsConfig } from './fabs-config/fabs-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
 	selector: 'app-fabs',
 	imports: [
@@ -21,6 +22,8 @@ import { FabsConfig } from './fabs-config/fabs-config';
 })
 export class FabsComponent implements OnDestroy {
     private configSheet: SideSheetRef<FabsConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public showIcon = signal<boolean>(true);
@@ -85,14 +88,14 @@ type FabType = 'tonal-primary' | 'tonal-secondary' | 'tonal-tertiary' | 'primary
 		effect(() => {
 			const showIcon = this.showIcon();
 			if (!showIcon) {
-        		this.configSheet?.componentInstance?.isExtended.setValue(true);
+        		this.configSheet?.componentInstance?.model.update((model) => ({ ...model, isExtended: true }));
 			}
 		});
 
 		effect (() => {
 			const isExtended = this.isExtended();
 			if (!isExtended) {
-        		this.configSheet?.componentInstance?.showIcon.setValue(true);
+        		this.configSheet?.componentInstance?.model.update((model) => ({ ...model, showIcon: true }));
 			}
 		});
     }
@@ -116,6 +119,7 @@ type FabType = 'tonal-primary' | 'tonal-secondary' | 'tonal-tertiary' | 'primary
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -126,24 +130,21 @@ type FabType = 'tonal-primary' | 'tonal-secondary' | 'tonal-tertiary' | 'primary
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.showIcon.setValue(this.showIcon());
-        this.configSheet?.componentInstance?.showIcon.registerOnChange(() => {
-            this.showIcon.set(this.configSheet?.componentInstance?.showIcon.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.buttonSize.setValue(this.buttonSize());
-        this.configSheet?.componentInstance?.buttonSize.registerOnChange(() => {
-            this.buttonSize.set(this.configSheet?.componentInstance?.buttonSize.value);
-        });
-
-        this.configSheet?.componentInstance?.buttonType.setValue(this.buttonType());
-        this.configSheet?.componentInstance?.buttonType.registerOnChange(() => {
-            this.buttonType.set(this.configSheet?.componentInstance?.buttonType.value);
-        });
-
-        this.configSheet?.componentInstance?.isExtended.setValue(this.isExtended());
-        this.configSheet?.componentInstance?.isExtended.registerOnChange(() => {
-            this.isExtended.set(this.configSheet?.componentInstance?.isExtended.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            showIcon: this.showIcon(),
+            buttonSize: this.buttonSize(),
+            buttonType: this.buttonType(),
+            isExtended: this.isExtended(),
+        }, (value) => {
+            this.showIcon.set(value.showIcon);
+            this.buttonSize.set(value.buttonSize);
+            this.buttonType.set(value.buttonType);
+            this.isExtended.set(value.isExtended);
+        }, this.injector);
     }
 }

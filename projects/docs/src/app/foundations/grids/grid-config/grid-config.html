@@ -13,8 +13,8 @@
                 <div md3-type-body size="small" color="on-surface-variant">window size</div>
             </div>
             <div md3-list-slot="trailing">
-                <md3-radio-button [control]="columns" disable-state-layer>
-                    <input type="radio" md3-input-element name="grid-columns" value="auto">
+                <md3-radio-button disable-state-layer>
+                    <input type="radio" md3-input-element value="auto" [formField]="fields.columns">
                 </md3-radio-button>
             </div>
         </label>
@@ -24,8 +24,8 @@
                 <div md3-type-body size="small" color="on-surface-variant">4 columns</div>
             </div>
             <div md3-list-slot="trailing">
-                <md3-radio-button [control]="columns" disable-state-layer>
-                    <input type="radio" md3-input-element name="grid-columns" value="4">
+                <md3-radio-button disable-state-layer>
+                    <input type="radio" md3-input-element value="4" [formField]="fields.columns">
                 </md3-radio-button>
             </div>
         </label>
@@ -35,8 +35,8 @@
                 <div md3-type-body size="small" color="on-surface-variant">8 columns</div>
             </div>
             <div md3-list-slot="trailing">
-                <md3-radio-button [control]="columns" disable-state-layer>
-                    <input type="radio" md3-input-element name="grid-columns" value="8">
+                <md3-radio-button disable-state-layer>
+                    <input type="radio" md3-input-element value="8" [formField]="fields.columns">
                 </md3-radio-button>
             </div>
         </label>
@@ -46,8 +46,8 @@
                 <div md3-type-body size="small" color="on-surface-variant">12 columns</div>
             </div>
             <div md3-list-slot="trailing">
-                <md3-radio-button [control]="columns" disable-state-layer>
-                    <input type="radio" md3-input-element name="grid-columns" value="12">
+                <md3-radio-button disable-state-layer>
+                    <input type="radio" md3-input-element value="12" [formField]="fields.columns">
                 </md3-radio-button>
             </div>
         </label>

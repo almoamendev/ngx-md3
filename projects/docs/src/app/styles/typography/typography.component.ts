@@ -1,4 +1,4 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TextSize, TextColor, TypeBody, TypeDisplay, TypeHeadline, TypeLabel, TypeTitle } from '@almoamendev/ngx-md3';
 import { Playground } from '../../components/playground/playground';
@@ -7,6 +7,7 @@ import { TypographyConfig } from './typography-config/typography-config';
 
 type TypeScale = 'display' | 'headline' | 'title' | 'body' | 'label';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-typography',
     imports: [
@@ -27,6 +28,8 @@ type TypeScale = 'display' | 'headline' | 'title' | 'body' | 'label';
 })
 export class TypographyComponent implements OnDestroy {
     private configSheet: SideSheetRef<TypographyConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public scale = signal<TypeScale>('display');
@@ -149,6 +152,7 @@ type TextColor = 'on-primary' | 'on-primary-container'
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -159,24 +163,21 @@ type TextColor = 'on-primary' | 'on-primary-container'
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.scale.setValue(this.scale());
-        this.configSheet?.componentInstance?.scale.registerOnChange(() => {
-            this.scale.set(this.configSheet?.componentInstance?.scale.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.size.setValue(this.size());
-        this.configSheet?.componentInstance?.size.registerOnChange(() => {
-            this.size.set(this.configSheet?.componentInstance?.size.value);
-        });
-
-        this.configSheet?.componentInstance?.emphasized.setValue(this.emphasized());
-        this.configSheet?.componentInstance?.emphasized.registerOnChange(() => {
-            this.emphasized.set(this.configSheet?.componentInstance?.emphasized.value);
-        });
-
-        this.configSheet?.componentInstance?.color.setValue(this.color());
-        this.configSheet?.componentInstance?.color.registerOnChange(() => {
-            this.color.set(this.configSheet?.componentInstance?.color.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            scale: this.scale(),
+            size: this.size(),
+            emphasized: this.emphasized(),
+            color: this.color(),
+        }, (value) => {
+            this.scale.set(value.scale);
+            this.size.set(value.size);
+            this.emphasized.set(value.emphasized);
+            this.color.set(value.color);
+        }, this.injector);
     }
 }

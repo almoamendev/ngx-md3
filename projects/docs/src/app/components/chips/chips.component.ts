@@ -1,9 +1,10 @@
-import { Component, effect, OnDestroy, signal } from '@angular/core';
+import { Component, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { ChipAvatar, Chips, ChipStyle, ChipType, IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { ChipsConfig } from './chips-config/chips-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-chips',
     imports: [
@@ -23,6 +24,8 @@ import { ChipsConfig } from './chips-config/chips-config';
 })
 export class ChipsComponent implements OnDestroy {
     private configSheet: SideSheetRef<ChipsConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public chipType = signal<ChipType>('assist');
@@ -118,13 +121,13 @@ type ChipStyle = 'default' | 'surface' | 'elevated';`;
 
         effect(() => {
             if (this.leadingIcon()) {
-                this.configSheet?.componentInstance?.avatar.setValue(false);
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, avatar: false }));
             }
         });
         
         effect(() => {
             if (this.avatar()) {
-                this.configSheet?.componentInstance?.leadingIcon.setValue(false);
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, leadingIcon: false }));
             }
         });
     }
@@ -148,6 +151,7 @@ type ChipStyle = 'default' | 'surface' | 'elevated';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -158,76 +162,40 @@ type ChipStyle = 'default' | 'surface' | 'elevated';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.chipType.setValue(this.chipType());
-        this.configSheet?.componentInstance?.chipType.registerOnChange(() => {
-            this.chipType.set(this.configSheet?.componentInstance?.chipType.value);
-        });
-
-        this.configSheet?.componentInstance?.chipStyle.setValue(this.chipStyle());
-        this.configSheet?.componentInstance?.chipStyle.registerOnChange(() => {
-            this.chipStyle.set(this.configSheet?.componentInstance?.chipStyle.value);
-        });
-
-        this.configSheet?.componentInstance?.disabled.setValue(this.disabled());
-        this.configSheet?.componentInstance?.disabled.registerOnChange(() => {
-            this.disabled.set(this.configSheet?.componentInstance?.disabled.value);
-        });
-
-        this.configSheet?.componentInstance?.leadingIcon.setValue(this.leadingIcon());
-        this.configSheet?.componentInstance?.leadingIcon.registerOnChange(() => {
-            this.leadingIcon.set(this.configSheet?.componentInstance?.leadingIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.trailingIcon.setValue(this.trailingIcon());
-        this.configSheet?.componentInstance?.trailingIcon.registerOnChange(() => {
-            this.trailingIcon.set(this.configSheet?.componentInstance?.trailingIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.avatar.setValue(this.avatar());
-        this.configSheet?.componentInstance?.avatar.registerOnChange(() => {
-            this.avatar.set(this.configSheet?.componentInstance?.avatar.value);
-        });
-
-        this.filterIcons();
-    }
-
-    private filterIcons() {
-        switch(this.chipType()) {
-            case 'assist':
-                this.configSheet?.componentInstance?.leadingIcon.enable();
-                this.configSheet?.componentInstance?.avatar.disable();
-                this.configSheet?.componentInstance?.trailingIcon.disable();
-
-                this.configSheet?.componentInstance?.leadingIcon.setValue(true);
-                this.configSheet?.componentInstance?.trailingIcon.setValue(false);
-                break;
-            case 'filter':
-                this.configSheet?.componentInstance?.leadingIcon.disable();
-                this.configSheet?.componentInstance?.avatar.disable();
-                this.configSheet?.componentInstance?.trailingIcon.enable();
-
-                this.configSheet?.componentInstance?.leadingIcon.setValue(false);
-                this.configSheet?.componentInstance?.trailingIcon.setValue(false);
-                break;
-            case 'input':
-                this.configSheet?.componentInstance?.leadingIcon.enable();
-                this.configSheet?.componentInstance?.avatar.enable();
-                this.configSheet?.componentInstance?.trailingIcon.disable();
-
-                this.configSheet?.componentInstance?.leadingIcon.setValue(true);
-                this.configSheet?.componentInstance?.trailingIcon.setValue(true);
-                break;
-            case 'suggestion':
-                this.configSheet?.componentInstance?.leadingIcon.disable();
-                this.configSheet?.componentInstance?.avatar.disable();
-                this.configSheet?.componentInstance?.trailingIcon.disable();
-
-                this.configSheet?.componentInstance?.leadingIcon.setValue(false);
-                this.configSheet?.componentInstance?.trailingIcon.setValue(false);
-                break;
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
         }
 
-        this.configSheet?.componentInstance?.avatar.setValue(false);
+        this.configBinding = bindConfig(config.model, {
+            chipType: this.chipType(),
+            chipStyle: this.chipStyle(),
+            disabled: this.disabled(),
+            leadingIcon: this.leadingIcon(),
+            trailingIcon: this.trailingIcon(),
+            avatar: this.avatar(),
+        }, (value) => {
+            this.chipType.set(value.chipType);
+            this.chipStyle.set(value.chipStyle);
+            this.disabled.set(value.disabled);
+            this.leadingIcon.set(value.leadingIcon);
+            this.trailingIcon.set(value.trailingIcon);
+            this.avatar.set(value.avatar);
+        }, this.injector);
+
+        this.filterIcons();
+
+    }
+
+    /** Resets the icon options to the defaults of the chip type. The sheet disables the rest. */
+    private filterIcons() {
+        const type = this.chipType();
+        this.configSheet?.componentInstance?.model.update((model) => ({
+            ...model,
+            leadingIcon: type === 'assist' || type === 'input',
+            trailingIcon: type === 'input',
+            avatar: false,
+        }));
     }
 }
 

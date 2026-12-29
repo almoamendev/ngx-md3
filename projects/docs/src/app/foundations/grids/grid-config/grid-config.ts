@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, ListItem, ListSlot, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-grid-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,7 +23,10 @@ import { IconButton, IconElement, InputElement, ListItem, ListSlot, MaterialIcon
     styleUrl: './grid-config.scss',
 })
 export class GridConfig {
-    public columns: FormControl<string> = new FormControl<string>('auto', { nonNullable: true });
+    public readonly model = signal({
+        columns: 'auto',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<GridConfig>

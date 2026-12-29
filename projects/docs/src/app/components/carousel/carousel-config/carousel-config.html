@@ -8,14 +8,14 @@
     <div md3-type-body size="large">Alignment</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="alignment">
-                <input type="radio" md3-input-element name="carousel-alignment" value="start">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="start" [formField]="fields.alignment">
             </md3-radio-button>
             <div md3-type-label size="large">Start</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="alignment">
-                <input type="radio" md3-input-element name="carousel-alignment" value="center">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="center" [formField]="fields.alignment">
             </md3-radio-button>
             <div md3-type-label size="large">Centre</div>
         </label>
@@ -24,8 +24,8 @@
     <div md3-type-body size="large">Item size</div>
     <div class="controls-list">
         <div style="padding: 0 1em;">
-            <md3-slider slider-size="x-small" [control]="itemSize">
-                <input type="range" md3-input-element min="96" max="384" step="8" name="item-size">
+            <md3-slider slider-size="x-small">
+                <input type="range" md3-input-element step="8" [formField]="fields.itemSize">
             </md3-slider>
             <div md3-type-label size="small" style="text-align: end;">{{ itemSizeValue() }}px</div>
         </div>
@@ -34,8 +34,8 @@
     <div md3-type-body size="large">Gap</div>
     <div class="controls-list">
         <div style="padding: 0 1em;">
-            <md3-slider slider-size="x-small" [control]="gap">
-                <input type="range" md3-input-element min="0" max="32" step="2" name="gap">
+            <md3-slider slider-size="x-small">
+                <input type="range" md3-input-element step="2" [formField]="fields.gap">
             </md3-slider>
             <div md3-type-label size="small" style="text-align: end;">{{ gapValue() }}px</div>
         </div>
@@ -44,8 +44,8 @@
     <div md3-type-body size="large">Items</div>
     <div class="controls-list">
         <div style="padding: 0 1em;">
-            <md3-slider slider-size="x-small" [control]="itemCount">
-                <input type="range" md3-input-element min="1" max="16" step="1" name="item-count">
+            <md3-slider slider-size="x-small">
+                <input type="range" md3-input-element step="1" [formField]="fields.itemCount">
             </md3-slider>
             <div md3-type-label size="small" style="text-align: end;">{{ itemCountValue() }}</div>
         </div>
@@ -54,26 +54,26 @@
     <div md3-type-body size="large">Aspect ratio</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="aspectRatio">
-                <input type="radio" md3-input-element name="carousel-ratio" value="16/9">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="16/9" [formField]="fields.aspectRatio">
             </md3-radio-button>
             <div md3-type-label size="large">16 : 9</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="aspectRatio">
-                <input type="radio" md3-input-element name="carousel-ratio" value="4/3">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="4/3" [formField]="fields.aspectRatio">
             </md3-radio-button>
             <div md3-type-label size="large">4 : 3</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="aspectRatio">
-                <input type="radio" md3-input-element name="carousel-ratio" value="1/1">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="1/1" [formField]="fields.aspectRatio">
             </md3-radio-button>
             <div md3-type-label size="large">1 : 1</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="aspectRatio">
-                <input type="radio" md3-input-element name="carousel-ratio" value="">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="" [formField]="fields.aspectRatio">
             </md3-radio-button>
             <div md3-type-label size="large">Fixed height</div>
         </label>

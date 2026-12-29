@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, input, NgZone, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import {
     BottomSheetState,
@@ -32,7 +32,6 @@ import { DRAG_START_THRESHOLD_PX, settleTarget } from './bottom-sheet-snap';
 })
 export class BottomSheetSurface implements BottomSheetSurfaceHost {
     private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
-    private readonly zone = inject(NgZone);
     private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
 
     private readonly dismissedSheet = new Subject<void>();
@@ -208,14 +207,10 @@ export class BottomSheetSurface implements BottomSheetSurfaceHost {
         this.isPastThreshold = false;
         this.scroller = this.findScroller(event.target);
 
-        // Tracking a drag at pointer rate has nothing to tell the rest of the application,
-        // and the signals it writes schedule their own change detection.
-        this.zone.runOutsideAngular(() => {
-            this.surfaceElement?.addEventListener('touchmove', this.onTouchMove, { passive: false });
-            window.addEventListener('pointermove', this.onPointerMove);
-            window.addEventListener('pointerup', this.onPointerUp);
-            window.addEventListener('pointercancel', this.onPointerCancel);
-        });
+        this.surfaceElement?.addEventListener('touchmove', this.onTouchMove, { passive: false });
+        window.addEventListener('pointermove', this.onPointerMove);
+        window.addEventListener('pointerup', this.onPointerUp);
+        window.addEventListener('pointercancel', this.onPointerCancel);
     }
 
     private readonly onPointerMove = (event: PointerEvent): void => {
@@ -262,7 +257,7 @@ export class BottomSheetSurface implements BottomSheetSurfaceHost {
 
         if (target === this.dismissIndex()) {
             this.slideOut(points[target]);
-            this.zone.run(() => this.dismissedSheet.next());
+            this.dismissedSheet.next();
         } else {
             this.snapTo(target);
         }
@@ -373,7 +368,7 @@ export class BottomSheetSurface implements BottomSheetSurfaceHost {
         this.setDragOffset(points[target]);
 
         if (notify && this.state() !== previous) {
-            this.zone.run(() => this.settledSheet.next(this.state()));
+            this.settledSheet.next(this.state());
         }
     }
 

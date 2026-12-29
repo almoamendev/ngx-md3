@@ -1,4 +1,4 @@
-import { Component, computed, effect, OnDestroy, signal } from '@angular/core';
+import { Component, computed, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Checkbox, Divider, IconButton, IconElement, InputElement, List, LIST_REORDER, ListItem, ListItemPrimaryAction, ListLeading, ListLeadingSize, ListLeadingType, ListSlot, MaterialIcon, RadioButton, SheetsService, SideSheetRef, Switch, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
@@ -6,6 +6,7 @@ import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { ListConfig } from './list-config/list-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-lists',
     imports: [
@@ -35,6 +36,8 @@ import { ListConfig } from './list-config/list-config';
 })
 export class ListsComponent implements OnDestroy {
     private configSheet: SideSheetRef<ListConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     // md3-list options
@@ -227,30 +230,14 @@ providers: [
         private sheetsService: SheetsService,
     ) {
         effect(() => {
-            this.listVariantInit();
-        });
-
-        effect(() => {
-            this.itemInit();
-        });
-
-        effect(() => {
-            this.leadingItemInit();
-        });
-
-        effect(() => {
-            this.trailingItemInit();
-        })
-
-        effect(() => {
             if (this.leadingInput()) {
-                this.configSheet?.componentInstance?.trailingInput.setValue(false);
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, trailingInput: false }));
             }
         });
 
         effect(() => {
             if (this.trailingInput()) {
-                this.configSheet?.componentInstance?.leadingInput.setValue(false);
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, leadingInput: false }));
             }
         });
     }
@@ -274,6 +261,7 @@ providers: [
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -289,156 +277,48 @@ providers: [
         this.configSheet?.close();
     }
 
-    private listVariantInit() {
-        if (this.listVariant() == 'baseline') {
-            this.configSheet?.componentInstance?.listType.disable();
-        } else {
-            this.configSheet?.componentInstance?.listType.enable();
-        }
-    }
-
-    private itemInit() {
-        const input = this.isSelectionInput();
-        const primary = this.itemPrimaryAction();
-        if (input) {
-            this.configSheet?.componentInstance?.itemSelected.disable();
-            this.configSheet?.componentInstance?.itemPrimaryAction.disable();
-            this.configSheet?.componentInstance?.itemInput.enable();
-        } else {
-            this.configSheet?.componentInstance?.itemSelected.enable();
-            this.configSheet?.componentInstance?.itemPrimaryAction.enable();
-            this.configSheet?.componentInstance?.itemInput.disable();
-        }
-
-        if (input || primary) {
-            this.configSheet?.componentInstance?.itemDisabled.enable();
-        } else {
-            this.configSheet?.componentInstance?.itemDisabled.disable();
-        }
-    }
-
-    private leadingItemInit() {
-        const visible = this.leadingItem();
-        if (visible) {
-            this.configSheet?.componentInstance?.leadingInput.enable();
-
-            if (this.leadingInput()) {
-                this.configSheet?.componentInstance?.leadingType.disable();
-                this.configSheet?.componentInstance?.leadingSize.disable();
-                return;
-            }
-
-            this.configSheet?.componentInstance?.leadingType.enable();
-            if (this.leadingType() == 'media') {
-                this.configSheet?.componentInstance?.leadingSize.enable();
-            } else {
-                this.configSheet?.componentInstance?.leadingSize.disable();
-            }
-        } else {
-            this.configSheet?.componentInstance?.leadingType.disable();
-            this.configSheet?.componentInstance?.leadingSize.disable();
-            this.configSheet?.componentInstance?.itemSelected.enable();
-            this.configSheet?.componentInstance?.itemInput.disable();
-            this.configSheet?.componentInstance?.leadingInput.disable();
-        }
-    }
-
-    private trailingItemInit() {
-        const visible = this.trailingItem();
-        if (visible) {
-            if (this.trailingInput()) {
-                this.configSheet?.componentInstance?.trailingType.disable();
-                return;
-            }
-
-            this.configSheet?.componentInstance?.trailingInput.enable();
-            this.configSheet?.componentInstance?.trailingType.enable();
-        } else {
-            this.configSheet?.componentInstance?.trailingInput.disable();
-            this.configSheet?.componentInstance?.trailingType.disable();
-        }
-    }
-
     private registerConfigEvents() {
-        // md3-list options
-        this.configSheet?.componentInstance?.listVariant.setValue(this.listVariant());
-        this.configSheet?.componentInstance?.listVariant.registerOnChange(() => {
-            this.listVariant.set(this.configSheet?.componentInstance?.listVariant.value);
-        });
-        this.configSheet?.componentInstance?.listType.setValue(this.listType());
-        this.configSheet?.componentInstance?.listType.registerOnChange(() => {
-            this.listType.set(this.configSheet?.componentInstance?.listType.value);
-        });
-        this.configSheet?.componentInstance?.listDraggable.setValue(this.listDraggable());
-        this.configSheet?.componentInstance?.listDraggable.registerOnChange(() => {
-            this.listDraggable.set(this.configSheet?.componentInstance?.listDraggable.value);
-        });
-        this.configSheet?.componentInstance?.listDragHandle.setValue(this.listDragHandle());
-        this.configSheet?.componentInstance?.listDragHandle.registerOnChange(() => {
-            this.listDragHandle.set(this.configSheet?.componentInstance?.listDragHandle.value);
-        });
-        
-        // md3-list-item options
-        this.configSheet?.componentInstance?.supportingText.setValue(this.supportingText());
-        this.configSheet?.componentInstance?.supportingText.registerOnChange(() => {
-            this.supportingText.set(this.configSheet?.componentInstance?.supportingText.value);
-        });
-        this.configSheet?.componentInstance?.itemDisabled.setValue(this.itemDisabled());
-        this.configSheet?.componentInstance?.itemDisabled.registerOnChange(() => {
-            this.itemDisabled.set(this.configSheet?.componentInstance?.itemDisabled.value);
-        });
-        this.configSheet?.componentInstance?.itemPrimaryAction.setValue(this.itemPrimaryAction());
-        this.configSheet?.componentInstance?.itemPrimaryAction.registerOnChange(() => {
-            this.itemPrimaryAction.set(this.configSheet?.componentInstance?.itemPrimaryAction.value);
-        });
-        this.configSheet?.componentInstance?.itemSlotsAlignment.setValue(this.itemSlotsAlignment());
-        this.configSheet?.componentInstance?.itemSlotsAlignment.registerOnChange(() => {
-            this.itemSlotsAlignment.set(this.configSheet?.componentInstance?.itemSlotsAlignment.value);
-        });
-        this.configSheet?.componentInstance?.itemSelected.setValue(this.itemSelected());
-        this.configSheet?.componentInstance?.itemSelected.registerOnChange(() => {
-            this.itemSelected.set(this.configSheet?.componentInstance?.itemSelected.value);
-        });
-        this.configSheet?.componentInstance?.itemInput.setValue(this.itemInput());
-        this.configSheet?.componentInstance?.itemInput.registerOnChange(() => {
-            this.itemInput.set(this.configSheet?.componentInstance?.itemInput.value);
-        });
-        
-        // md3-list-leading options
-        this.configSheet?.componentInstance?.leadingItem.setValue(this.leadingItem());
-        this.configSheet?.componentInstance?.leadingItem.registerOnChange(() => {
-            this.leadingItem.set(this.configSheet?.componentInstance?.leadingItem.value);
-        });
-        this.configSheet?.componentInstance?.leadingInput.setValue(this.leadingInput());
-        this.configSheet?.componentInstance?.leadingInput.registerOnChange(() => {
-            this.leadingInput.set(this.configSheet?.componentInstance?.leadingInput.value);
-        });
-        this.configSheet?.componentInstance?.leadingType.setValue(this.leadingType());
-        this.configSheet?.componentInstance?.leadingType.registerOnChange(() => {
-            this.leadingType.set(this.configSheet?.componentInstance?.leadingType.value);
-        });
-        this.configSheet?.componentInstance?.leadingSize.setValue(this.leadingSize());
-        this.configSheet?.componentInstance?.leadingSize.registerOnChange(() => {
-            this.leadingSize.set(this.configSheet?.componentInstance?.leadingSize.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        // md3-list-slot="trailing" options
-        this.configSheet?.componentInstance?.trailingItem.setValue(this.trailingItem());
-        this.configSheet?.componentInstance?.trailingItem.registerOnChange(() => {
-            this.trailingItem.set(this.configSheet?.componentInstance?.trailingItem.value);
-        });
-        this.configSheet?.componentInstance?.trailingInput.setValue(this.trailingInput());
-        this.configSheet?.componentInstance?.trailingInput.registerOnChange(() => {
-            this.trailingInput.set(this.configSheet?.componentInstance?.trailingInput.value);
-        });
-        this.configSheet?.componentInstance?.trailingType.setValue(this.trailingType());
-        this.configSheet?.componentInstance?.trailingType.registerOnChange(() => {
-            this.trailingType.set(this.configSheet?.componentInstance?.trailingType.value);
-        });
-
-        this.listVariantInit();
-        this.itemInit();
-        this.leadingItemInit();
-        this.trailingItemInit();
+        this.configBinding = bindConfig(config.model, {
+            listVariant: this.listVariant(),
+            listType: this.listType(),
+            listDraggable: this.listDraggable(),
+            listDragHandle: this.listDragHandle(),
+            supportingText: this.supportingText(),
+            itemDisabled: this.itemDisabled(),
+            itemPrimaryAction: this.itemPrimaryAction(),
+            itemSlotsAlignment: this.itemSlotsAlignment(),
+            itemSelected: this.itemSelected(),
+            itemInput: this.itemInput(),
+            leadingItem: this.leadingItem(),
+            leadingInput: this.leadingInput(),
+            leadingType: this.leadingType(),
+            leadingSize: this.leadingSize(),
+            trailingItem: this.trailingItem(),
+            trailingInput: this.trailingInput(),
+            trailingType: this.trailingType(),
+        }, (value) => {
+            this.listVariant.set(value.listVariant);
+            this.listType.set(value.listType);
+            this.listDraggable.set(value.listDraggable);
+            this.listDragHandle.set(value.listDragHandle);
+            this.supportingText.set(value.supportingText);
+            this.itemDisabled.set(value.itemDisabled);
+            this.itemPrimaryAction.set(value.itemPrimaryAction);
+            this.itemSlotsAlignment.set(value.itemSlotsAlignment);
+            this.itemSelected.set(value.itemSelected);
+            this.itemInput.set(value.itemInput);
+            this.leadingItem.set(value.leadingItem);
+            this.leadingInput.set(value.leadingInput);
+            this.leadingType.set(value.leadingType);
+            this.leadingSize.set(value.leadingSize);
+            this.trailingItem.set(value.trailingItem);
+            this.trailingInput.set(value.trailingInput);
+            this.trailingType.set(value.trailingType);
+        }, this.injector);
     }
 }

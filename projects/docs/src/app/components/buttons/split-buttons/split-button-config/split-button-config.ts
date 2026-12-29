@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { ButtonSize, IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, SplitButtonType, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-split-button-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,10 +23,13 @@ import { ButtonSize, IconButton, IconElement, InputElement, MaterialIcon, RadioB
     styleUrl: './split-button-config.scss',
 })
 export class SplitButtonConfig {
-    public primaryButton: FormControl = new FormControl<'icon' | 'button'>('icon');
-    public buttonSize: FormControl = new FormControl<ButtonSize>('small');
-    public buttonType: FormControl = new FormControl<SplitButtonType>('filled');
-    public flipTrailingIcon: FormControl = new FormControl<boolean>(true);
+    public readonly model = signal({
+        primaryButton: 'icon' as 'icon' | 'button',
+        buttonSize: 'small' as ButtonSize,
+        buttonType: 'filled' as SplitButtonType,
+        flipTrailingIcon: true,
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<SplitButtonConfig>

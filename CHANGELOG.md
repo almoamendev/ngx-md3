@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### Forms: Signal Forms only (breaking)
+
+The library now integrates with [Angular Signal Forms](https://angular.dev/guide/forms/signals/overview) (`@angular/forms/signals`). Reactive Forms and template-driven forms are no longer supported.
+
+- The `control` input is removed from `md3-checkbox`, `md3-radio-button`, `md3-switch`, `md3-slider`, `md3-text-field` and `md3-select-field`.
+- `md3-checkbox`, `md3-radio-button`, `md3-switch`, `md3-slider` and `md3-text-field` read the state of the `[formField]` on their `[md3-input-element]`. `formControl`, `formControlName` and `ngModel` on that input no longer drive the value display or the error state.
+- `md3-select-field` implements `FormValueControl`: bind `[formField]` or `[(value)]`. It is no longer a `ControlValueAccessor`. It gains `readonly`, `touch`, `invalid`, `touched` and `dirty`, and its `isDisabled` signal is removed (use `disabled()`).
+- `md3-text-field` has a new `error` input to force the error state on or off.
+- `md3-bottom-sheet` no longer uses `NgZone`.
+- `@almoamendev/ngx-md3/core` exports `boundFieldState()`.
+
+Before and after:
+
+```html
+<md3-switch [control]="notifications">
+    <input type="checkbox" md3-input-element>
+</md3-switch>
+```
+
+```ts
+protected model = signal({ notifications: true });
+protected settings = form(this.model);
+```
+
+```html
+<md3-switch>
+    <input type="checkbox" md3-input-element [formField]="settings.notifications">
+</md3-switch>
+```
+
+Signal Forms does not allow `name`, `min`, `max` or `disabled` on an input that has `[formField]`: set `min`, `max` and `disabled` with rules in the form schema.
+
 ## 0.15.3
 
 ### Fix: blank strip on touch devices

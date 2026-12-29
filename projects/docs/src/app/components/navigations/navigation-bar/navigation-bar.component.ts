@@ -1,10 +1,11 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Badge, Divider, IconButton, IconElement, MaterialIcon, NavigationBar, NavigationItem, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { NavBarConfig } from './nav-bar-config/nav-bar-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-navigation-bar',
     imports: [
@@ -26,6 +27,8 @@ import { NavBarConfig } from './nav-bar-config/nav-bar-config';
 })
 export class NavigationBarComponent implements OnDestroy {
     private configSheet: SideSheetRef<NavBarConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public activeItem = signal<string>('home');
@@ -99,6 +102,7 @@ import {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -109,9 +113,15 @@ import {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.badge.setValue(this.badge());
-        this.configSheet?.componentInstance?.badge.registerOnChange(() => {
-            this.badge.set(this.configSheet?.componentInstance?.badge.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
+
+        this.configBinding = bindConfig(config.model, {
+            badge: this.badge(),
+        }, (value) => {
+            this.badge.set(value.badge);
+        }, this.injector);
     }
 }

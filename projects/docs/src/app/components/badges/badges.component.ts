@@ -1,10 +1,11 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Badge, IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { BadgeConfig } from './badge-config/badge-config';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-badges',
     imports: [
@@ -23,6 +24,8 @@ import { Shiki } from '../shiki/shiki';
 })
 export class BadgesComponent implements OnDestroy {
     private configSheet: SideSheetRef<BadgeConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public badgeType = signal<'dot' | 'count' | 'overflow' | 'text'>('dot');
@@ -87,6 +90,7 @@ public isSmall = input<boolean, unknown>(false, {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -97,9 +101,15 @@ public isSmall = input<boolean, unknown>(false, {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.badgeType.setValue(this.badgeType());
-        this.configSheet?.componentInstance?.badgeType.registerOnChange(() => {
-            this.badgeType.set(this.configSheet?.componentInstance?.badgeType.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
+
+        this.configBinding = bindConfig(config.model, {
+            badgeType: this.badgeType(),
+        }, (value) => {
+            this.badgeType.set(value.badgeType);
+        }, this.injector);
     }
 }

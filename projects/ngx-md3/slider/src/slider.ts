@@ -1,8 +1,8 @@
 import { booleanAttribute, Component, computed, contentChild, effect, ElementRef, input, signal } from '@angular/core';
-import { AbstractControl, NgControl } from '@angular/forms';
+import { FormField } from '@angular/forms/signals';
 import { fromEvent, merge } from 'rxjs';
 import { SliderSize } from './types/slider-size.type';
-import { InputElement } from '@almoamendev/ngx-md3/core';
+import { InputElement, boundFieldState } from '@almoamendev/ngx-md3/core';
 import { TypeBody } from '@almoamendev/ngx-md3/typography';
 
 @Component({
@@ -14,9 +14,6 @@ import { TypeBody } from '@almoamendev/ngx-md3/typography';
     styleUrl: './slider.scss',
 })
 export class Slider {
-    public control = input<AbstractControl | undefined>(undefined, {
-        alias: 'control',
-    });
     public sliderSize = input<SliderSize>('x-small', {
         alias: 'slider-size',
     });
@@ -29,14 +26,14 @@ export class Slider {
     });
 
     private input = contentChild<InputElement>(InputElement);
-    private ngControl = contentChild<NgControl>(NgControl);
+    private formField = contentChild(InputElement, { read: FormField });
+    private fieldState = boundFieldState(this.formField);
 
     public value = signal<number>(0);
     public min = signal<number>(0);
     public max = signal<number>(100);
     public progress = signal<number>(0);
 
-    protected formControl = computed<AbstractControl | undefined>(() => this.control() ?? this.ngControl()?.control ?? undefined);
     protected formattedValue = computed(() =>
         this.valueFormatter()(this.value()),
     );
@@ -70,14 +67,13 @@ export class Slider {
                 return;
             }
 
-            this.syncInitialState(input);
+            this.syncStateFromInput(input);
 
             const inputEvents = merge(
                 fromEvent(input, 'input'),
                 fromEvent(input, 'change'),
             ).subscribe(() => {
                 this.syncStateFromInput(input);
-                this.syncControlFromState(this.value());
             });
 
             const stopWatching = this.watchProgrammaticChanges(input);
@@ -88,21 +84,16 @@ export class Slider {
             });
         });
 
-        effect((onCleanup) => {
-            const control = this.formControl();
-            if (!control) {
+        // FormField writes the value and `disabled` to the input; only the visuals are left.
+        effect(() => {
+            const field = this.fieldState();
+            if (!field) {
                 return;
             }
 
-            this.syncStateFromControl(control);
-            this.syncInputDisabledState(control);
-
-            const controlEvents = control.events.subscribe(() => {
-                this.syncStateFromControl(control);
-                this.syncInputDisabledState(control);
-            });
-
-            onCleanup(() => controlEvents.unsubscribe());
+            const value = Number(field.controlValue() ?? this.min());
+            this.syncLimitsFromInput();
+            this.updateState(value);
         });
     }
 
@@ -179,16 +170,6 @@ export class Slider {
         };
     }
 
-    private syncInitialState(input: HTMLInputElement): void {
-        const control = this.formControl();
-        if (control) {
-            this.syncStateFromControl(control);
-            return;
-        }
-
-        this.syncStateFromInput(input);
-    }
-
     private updateState(value: number = 0): void {
         let min = this.min();
         let max = this.max();
@@ -225,38 +206,5 @@ export class Slider {
 
         this.syncLimitsFromInput(input);
         this.updateState(input.valueAsNumber);
-    }
-
-    private syncInputFromState(value: number = 0): void {
-        const input = this.input()?.nativeElement;
-        if (!input) {
-            return;
-        }
-
-        input.valueAsNumber = value;
-    }
-
-    private syncControlFromState(value: number = 0): void {
-        const control = this.formControl();
-        if (!control || control.value === value) {
-            return;
-        }
-
-        control.setValue(value);
-    }
-
-    private syncStateFromControl(control: AbstractControl): void {
-        let controlValue = Number(control.value ?? this.min());
-
-        this.syncLimitsFromInput();
-        this.updateState(controlValue);
-        this.syncInputFromState(controlValue);
-    }
-
-    private syncInputDisabledState(control: AbstractControl): void {
-        const input = this.input()?.nativeElement;
-        if (input && input.disabled !== control.disabled) {
-            input.disabled = control.disabled;
-        }
     }
 }

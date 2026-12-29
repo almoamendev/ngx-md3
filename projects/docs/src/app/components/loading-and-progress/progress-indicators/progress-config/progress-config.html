@@ -8,14 +8,14 @@
     <div class="controls-list">
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Indeterminate</div>
-            <md3-switch disable-state-layer [control]="indeterminate">
-                <input type="checkbox" md3-input-element name="indeterminate">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.indeterminate">
             </md3-switch>
         </label>
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Wavy (linear)</div>
-            <md3-switch disable-state-layer [control]="wavy">
-                <input type="checkbox" md3-input-element name="wavy">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.wavy">
             </md3-switch>
         </label>
     </div>
@@ -23,14 +23,14 @@
     <div md3-type-body size="large">Thickness</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="thickness">
-                <input type="radio" md3-input-element name="thickness" value="4">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="4" [formField]="fields.thickness">
             </md3-radio-button>
             <div md3-type-label size="large">4dp</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="thickness">
-                <input type="radio" md3-input-element name="thickness" value="8">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="8" [formField]="fields.thickness">
             </md3-radio-button>
             <div md3-type-label size="large">8dp</div>
         </label>
@@ -39,20 +39,20 @@
     <div md3-type-body size="large">Color</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="color">
-                <input type="radio" md3-input-element name="color" value="primary">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="primary" [formField]="fields.color">
             </md3-radio-button>
             <div md3-type-label size="large">Primary</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="color">
-                <input type="radio" md3-input-element name="color" value="secondary">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="secondary" [formField]="fields.color">
             </md3-radio-button>
             <div md3-type-label size="large">Secondary</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="color">
-                <input type="radio" md3-input-element name="color" value="tertiary">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="tertiary" [formField]="fields.color">
             </md3-radio-button>
             <div md3-type-label size="large">Tertiary</div>
         </label>
@@ -61,9 +61,9 @@
     <div md3-type-body size="large">Progress</div>
     <div class="controls-list">
         <div style="padding: 0 1em;">
-            <md3-slider slider-size="x-small" [control]="progress">
+            <md3-slider slider-size="x-small">
                 <md3-icon md3-icon-element>percent</md3-icon>
-                <input type="range" md3-input-element min="0" max="100" step="1" name="progress">
+                <input type="range" md3-input-element step="1" [formField]="fields.progress">
             </md3-slider>
             <div md3-type-label size="small" style="text-align: end;">{{ progressValue() }}%</div>
         </div>

@@ -1,21 +1,25 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl } from '@angular/forms';
+import { disabled, form, FormField } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 
 import { Slider } from './slider';
 import { InputElement } from '@almoamendev/ngx-md3/core';
 
 @Component({
-  imports: [Slider, InputElement],
+  imports: [Slider, InputElement, FormField],
   template: `
-    <md3-slider [control]="control">
-      <input md3-input-element type="range" min="0" max="100">
+    <md3-slider>
+      <input md3-input-element type="range" [formField]="field">
     </md3-slider>
   `
 })
 class SliderHost {
-  public control = new FormControl(25);
+  public disabled = signal(false);
+  public model = signal(25);
+  public field = form(this.model, (path) => {
+    disabled(path, () => this.disabled());
+  });
 }
 
 describe('Slider', () => {
@@ -38,7 +42,7 @@ describe('Slider', () => {
   });
 });
 
-describe('Slider with control', () => {
+describe('Slider with a form field', () => {
   let fixture: ComponentFixture<SliderHost>;
   let host: SliderHost;
 
@@ -53,7 +57,7 @@ describe('Slider with control', () => {
     fixture.detectChanges();
   });
 
-  it('should sync projected input value from the form control', () => {
+  it('should sync projected input value from the form field', () => {
     const slider = fixture.debugElement.query(By.directive(Slider)).componentInstance as Slider;
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
 
@@ -61,17 +65,17 @@ describe('Slider with control', () => {
     expect(input.valueAsNumber).toBe(25);
   });
 
-  it('should sync projected input disabled state from the form control', () => {
+  it('should sync projected input disabled state from the form field', () => {
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
 
     expect(input.disabled).toBeFalse();
 
-    host.control.disable();
+    host.disabled.set(true);
     fixture.detectChanges();
 
     expect(input.disabled).toBeTrue();
 
-    host.control.enable();
+    host.disabled.set(false);
     fixture.detectChanges();
 
     expect(input.disabled).toBeFalse();

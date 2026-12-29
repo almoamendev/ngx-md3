@@ -1,11 +1,11 @@
-import { Component } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl } from '@angular/forms';
+import { Component, signal, computed } from '@angular/core';
+import { FormField, form, max, min } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, Slider, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-loading-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -23,10 +23,16 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
     styleUrl: './loading-config.scss',
 })
 export class LoadingConfig {
-    public contained: FormControl = new FormControl<boolean>(false);
-    public size: FormControl = new FormControl<number>(48);
-    protected sizeValue = toSignal(this.size.valueChanges, { initialValue: this.size.value });
-    public color: FormControl = new FormControl<'primary' | 'secondary' | 'tertiary'>('primary');
+    public readonly model = signal({
+        contained: false,
+        size: 48,
+        color: 'primary' as 'primary' | 'secondary' | 'tertiary',
+    });
+    public readonly fields = form(this.model, (path) => {
+        min(path.size, 24);
+        max(path.size, 240);
+    });
+    protected sizeValue = computed(() => this.model().size);
 
     constructor(
         private sideSheetRef: SideSheetRef<LoadingConfig>

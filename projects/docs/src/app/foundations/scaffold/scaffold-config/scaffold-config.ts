@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-scaffold-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -20,12 +21,15 @@ import { IconButton, IconElement, InputElement, MaterialIcon, SideSheetBody, Sid
     styleUrl: './scaffold-config.scss',
 })
 export class ScaffoldConfig {
-    public showTopBar: FormControl = new FormControl<boolean>(true);
-    public showBottomBar: FormControl = new FormControl<boolean>(false);
-    public showLeadingRail: FormControl = new FormControl<boolean>(true);
-    public showTrailingRail: FormControl = new FormControl<boolean>(false);
-    public showStartPane: FormControl = new FormControl<boolean>(false);
-    public showEndPane: FormControl = new FormControl<boolean>(false);
+    public readonly model = signal({
+        showTopBar: true,
+        showBottomBar: false,
+        showLeadingRail: true,
+        showTrailingRail: false,
+        showStartPane: false,
+        showEndPane: false,
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<ScaffoldConfig>

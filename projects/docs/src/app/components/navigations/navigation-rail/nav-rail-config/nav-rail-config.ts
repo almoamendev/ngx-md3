@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, disabled, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-nav-rail-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,16 +23,21 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
     styleUrl: './nav-rail-config.scss',
 })
 export class NavRailConfig {
-    public expanded: FormControl = new FormControl<boolean>(false);
-    public hideMenuButton: FormControl = new FormControl<boolean>(false);
-    public fullWidthIndicator: FormControl = new FormControl<boolean>(false);
-    public menuAlignment: FormControl = new FormControl<'start' | 'center' | 'end'>('start');
-    public containerStyle: FormControl = new FormControl<'none' | 'elevated' | 'divider'>('none');
-    public collapsedLayout: FormControl = new FormControl<'compact' | 'narrow' | 'hidden'>('compact');
-    public expandedLayout: FormControl = new FormControl<'standard' | 'modal'>('standard');
-    public showFab: FormControl = new FormControl<boolean>(false);
-    public badge: FormControl = new FormControl<'none' | 'dot' | 'count'>('none');
-    public collapseMode: FormControl = new FormControl<'none' | 'hide' | 'show'>('none');
+    public readonly model = signal({
+        expanded: false,
+        hideMenuButton: false,
+        fullWidthIndicator: false,
+        menuAlignment: 'start' as 'start' | 'center' | 'end',
+        containerStyle: 'none' as 'none' | 'elevated' | 'divider',
+        collapsedLayout: 'compact' as 'compact' | 'narrow' | 'hidden',
+        expandedLayout: 'standard' as 'standard' | 'modal',
+        showFab: false,
+        badge: 'none' as 'none' | 'dot' | 'count',
+        collapseMode: 'none' as 'none' | 'hide' | 'show',
+    });
+    public readonly fields = form(this.model, (path) => {
+        disabled(path.containerStyle, ({ valueOf }) => valueOf(path.collapsedLayout) === 'hidden');
+    });
 
     constructor(
         private sideSheetRef: SideSheetRef<NavRailConfig>

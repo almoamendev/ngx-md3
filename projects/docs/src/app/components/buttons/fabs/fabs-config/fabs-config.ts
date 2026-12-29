@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { FabSize, FabType, IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-fabs-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,10 +23,13 @@ import { FabSize, FabType, IconButton, IconElement, InputElement, MaterialIcon, 
     styleUrl: './fabs-config.scss',
 })
 export class FabsConfig {
-    public showIcon: FormControl = new FormControl<boolean>(true);
-    public buttonSize: FormControl = new FormControl<FabSize>('small');
-    public buttonType: FormControl = new FormControl<FabType>('tonal-primary');
-    public isExtended: FormControl = new FormControl<boolean>(false);
+    public readonly model = signal({
+        showIcon: true,
+        buttonSize: 'small' as FabSize,
+        buttonType: 'tonal-primary' as FabType,
+        isExtended: false,
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<FabsConfig>

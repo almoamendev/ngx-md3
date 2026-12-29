@@ -1,7 +1,7 @@
 import { Component, computed, effect, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from "@angular/router";
 import { AppBar, AppBarHeader, Badge, IconElement, InputElement, LayoutService, MaterialIcon, NavigationItem, NavigationRail, Scaffold, ScaffoldBar, ScaffoldPane, ScaffoldRail, SheetsService, SideSheetConfig, SideSheetRef, SideSheetType, Switch, TypeBody, TypeTitle } from '@almoamendev/ngx-md3';
-import { FormControl } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { ComponentsMenu } from './components-menu/components-menu';
 import { filter } from 'rxjs';
 import { FoundationsMenu } from './foundations-menu/foundations-menu';
@@ -36,6 +36,7 @@ enum NavigationGroupLink {
         TypeBody,
         Badge,
         Switch,
+        FormField,
         InputElement,
         MaterialIcon,
         IconElement,
@@ -51,7 +52,7 @@ export class LayoutComponent {
 
     public expandedRail = signal<boolean>(false);
     public showMenuBtn = signal<boolean>(false);
-    public darkModeControl: FormControl = new FormControl<boolean>(false);
+    public readonly darkModeField;
 
     private navSheetsConfig: SideSheetConfig = {
         // data: { title: 'First sheet' },
@@ -79,11 +80,7 @@ export class LayoutComponent {
         private sheetsService: SheetsService,
         private router: Router,
     ) {
-        this.darkModeControl.setValue(this.layoutService.darkMode());
-
-        this.darkModeControl.registerOnChange(() => {
-            this.layoutService.darkMode.set(this.darkModeControl.value);
-        });
+        this.darkModeField = form(this.layoutService.darkMode);
 
         effect(() => {
             const type = this.navSheetStyle();

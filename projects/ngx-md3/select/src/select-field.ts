@@ -1,5 +1,5 @@
-import { booleanAttribute, Component, computed, contentChildren, effect, ElementRef, inject, input, signal, untracked, viewChild, ViewContainerRef } from '@angular/core';
-import { AbstractControl, ControlValueAccessor, NgControl } from '@angular/forms';
+import { booleanAttribute, Component, computed, contentChildren, effect, ElementRef, input, model, output, signal, untracked, viewChild, ViewContainerRef } from '@angular/core';
+import { FormValueControl } from '@angular/forms/signals';
 import { SelectOptions } from './select-options/select-options';
 import { SelectFieldValue, SelectOption, SelectOptionValue } from './types/select-option.type';
 import { IconButton } from '@almoamendev/ngx-md3/button';
@@ -20,15 +20,7 @@ import { TextField } from '@almoamendev/ngx-md3/text-field';
     templateUrl: './select-field.html',
     styleUrl: './select-field.scss',
 })
-export class SelectField implements ControlValueAccessor {
-    /**
-     * Form directive placed on the host element: [formControl], formControlName or [(ngModel)].
-     * The accessor is registered from the constructor instead of through an NG_VALUE_ACCESSOR
-     * provider, which keeps the directive injectable here and gives access to the control
-     * itself for the error state forwarded to md3-text-field.
-     */
-    private readonly ngControl = inject(NgControl, { self: true, optional: true });
-
+export class SelectField<T extends SelectFieldValue = SelectFieldValue> implements FormValueControl<T> {
     public options = input.required<SelectOption[]>();
     public multiple = input<boolean, unknown>(false, {
         transform: booleanAttribute,
@@ -41,6 +33,12 @@ export class SelectField implements ControlValueAccessor {
     public searchable = input<boolean, unknown>(false, {
         transform: booleanAttribute,
     });
+
+    /**
+     * The selected option value, or an array of them with `multiple`. Bound by `[formField]`
+     * or `[(value)]`. While it is undefined, SelectOption.selected seeds the selection.
+     */
+    public value = model<T>(undefined as unknown as T);
 
     public label = input<string | null>(null, {
         alias: 'label',
@@ -56,12 +54,24 @@ export class SelectField implements ControlValueAccessor {
         alias: 'display-with',
     });
 
-    /**
-     * Disables the field outside of a form. With reactive forms prefer control.disable().
-     */
     public disabled = input<boolean, unknown>(false, {
         transform: booleanAttribute,
     });
+    public readonly = input<boolean, unknown>(false, {
+        transform: booleanAttribute,
+    });
+    // Set by [formField]; the field shows an error once invalid and touched or dirty.
+    public invalid = input<boolean, unknown>(false, {
+        transform: booleanAttribute,
+    });
+    public touched = input<boolean, unknown>(false, {
+        transform: booleanAttribute,
+    });
+    public dirty = input<boolean, unknown>(false, {
+        transform: booleanAttribute,
+    });
+    /** Emits when the user is done with the field, which marks a bound form field as touched. */
+    public touch = output<void>();
 
     public menuColors = input<'standard' | 'vibrant'>('standard', {
         alias: 'menu-colors',
@@ -73,14 +83,6 @@ export class SelectField implements ControlValueAccessor {
         alias: 'field-type',
     });
 
-    /**
-     * Control passed explicitly, mirroring md3-text-field. Takes precedence over a form
-     * directive on the host element.
-     */
-    public control = input<AbstractControl | undefined>(undefined, {
-        alias: 'control',
-    });
-
     private iconElements = contentChildren(IconElement, { descendants: true });
     public hasLeadingIcon = computed<boolean>(() => this.iconElements().some(i => i.iconType() === 'leading') ?? false);
     public hasArrowIcon = computed<boolean>(() => this.iconElements().some(i => i.iconType() === 'arrow') ?? false);
@@ -89,28 +91,21 @@ export class SelectField implements ControlValueAccessor {
     private menuRef: MenuRef<SelectOptions, unknown> | null = null;
     private inputElement = viewChild(InputElement, { read: ElementRef });
 
-    /** Control resolved from the host form directive, captured when the accessor is wired up. */
-    private hostControl = signal<AbstractControl | undefined>(undefined);
-    /** Disabled state pushed by the control, either through setDisabledState or control.disabled. */
-    private controlDisabled = signal<boolean>(false);
-    /**
-     * Set as soon as a control writes a value. From then on the control owns the selection and
-     * SelectOption.selected no longer seeds it.
-     */
-    private controlOwnsValue = false;
-
-    private onChange: (value: SelectFieldValue) => void = () => { };
-    private onTouched: () => void = () => { };
-
-    /** Selection is kept by value so it survives options arriving or being replaced later. */
-    private selectedValues = signal<SelectOptionValue[]>([]);
-
     private searchQuery = signal<string>('');
     private isInputFocused = signal<boolean>(false);
 
-    public formControl = computed<AbstractControl | undefined>(() => this.control() ?? this.hostControl());
+    protected showError = computed<boolean>(() => this.invalid() && (this.touched() || this.dirty()));
 
-    public isDisabled = computed<boolean>(() => this.disabled() || this.controlDisabled());
+    /** Selection is kept by value so it survives options arriving or being replaced later. */
+    private selectedValues = computed<SelectOptionValue[]>(() => {
+        const value = this.value();
+        if (value !== undefined) {
+            return this.normalizeValues(value);
+        }
+
+        const seeded = this.options().filter((option) => option.selected).map((option) => option.value);
+        return this.normalizeValues(seeded);
+    });
 
     public selectedOptions = computed<SelectOption[]>(() => {
         const values = this.selectedValues();
@@ -132,7 +127,7 @@ export class SelectField implements ControlValueAccessor {
     });
 
     /** True while the field acts as a search box instead of showing the selection. */
-    public isSearching = computed<boolean>(() => this.searchable() && !this.isDisabled() && this.isInputFocused());
+    public isSearching = computed<boolean>(() => this.searchable() && !this.disabled() && this.isInputFocused());
 
     /** What the input element shows: the search query while searching, the selection otherwise. */
     public displayText = computed<string | null>(() => this.isSearching() ? this.searchQuery() : this.selectedText());
@@ -169,28 +164,6 @@ export class SelectField implements ControlValueAccessor {
         private menuService: MenuService,
         private viewContainerRef: ViewContainerRef,
     ) {
-        if (this.ngControl) {
-            this.ngControl.valueAccessor = this;
-        }
-
-        // Seeds the selection from SelectOption.selected while no control owns the value.
-        effect(() => {
-            const options = this.options();
-
-            untracked(() => {
-                if (this.controlOwnsValue) {
-                    return;
-                }
-
-                let selected = options.filter((option) => option.selected);
-                if (!this.multiple() && selected.length > 1) {
-                    selected = [selected[0]];
-                }
-
-                this.setSelectedValues(selected.map((option) => option.value));
-            });
-        });
-
         // Mirrors the selection back onto SelectOption.selected so the menu renders it.
         effect(() => {
             const values = this.selectedValues();
@@ -198,20 +171,6 @@ export class SelectField implements ControlValueAccessor {
             for (const option of this.options()) {
                 option.selected = values.includes(option.value);
             }
-        });
-
-        // [control] is bound manually; [formControl]/formControlName go through the accessor API.
-        effect((onCleanup) => {
-            const control = this.control();
-            if (!control) {
-                return;
-            }
-
-            this.syncFromControl(control);
-
-            const controlEvents = control.events.subscribe(() => this.syncFromControl(control));
-
-            onCleanup(() => controlEvents.unsubscribe());
         });
 
         effect(() => {
@@ -262,31 +221,15 @@ export class SelectField implements ControlValueAccessor {
         return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     }
 
-    // ControlValueAccessor
-
-    public writeValue(value: SelectFieldValue): void {
-        this.captureHostControl();
-        this.controlOwnsValue = true;
-        this.setSelectedValues(this.normalizeValues(value));
-    }
-
-    public registerOnChange(fn: (value: SelectFieldValue) => void): void {
-        this.captureHostControl();
-        this.onChange = fn;
-    }
-
-    public registerOnTouched(fn: () => void): void {
-        this.onTouched = fn;
-    }
-
-    public setDisabledState(isDisabled: boolean): void {
-        this.controlDisabled.set(isDisabled);
-    }
-
     // Menu
 
+    /** Lets a bound form focus the field. */
+    public focus(options?: FocusOptions): void {
+        this.inputElement()?.nativeElement.focus(options);
+    }
+
     public openMenu() {
-        if (this.isDisabled()) {
+        if (this.disabled() || this.readonly()) {
             return;
         }
 
@@ -298,7 +241,7 @@ export class SelectField implements ControlValueAccessor {
     }
 
     public toggleMenu() {
-        if (this.isDisabled()) {
+        if (this.disabled() || this.readonly()) {
             return;
         }
 
@@ -328,77 +271,27 @@ export class SelectField implements ControlValueAccessor {
 
         this.menuRef.afterClosed().subscribe(() => {
             this.isMenuOpen.set(false);
-            this.markAsTouched();
+            this.touch.emit();
         });
     }
 
     // Selection
 
     private selectValues(values: SelectOptionValue[]): void {
-        this.setSelectedValues(this.normalizeValues(values));
-        this.commitValue();
+        const next = this.normalizeValues(values);
+        const current = untracked(this.selectedValues);
+
+        if (next.length !== current.length || next.some((value, index) => value !== current[index])) {
+            this.value.set((this.multiple() ? next : next[0] ?? null) as T);
+        }
 
         if (!this.multiple()) {
             this.closeMenu();
         }
     }
 
-    private setSelectedValues(values: SelectOptionValue[]): void {
-        const current = untracked(this.selectedValues);
-        if (current.length === values.length && current.every((value, index) => value === values[index])) {
-            return;
-        }
-
-        this.selectedValues.set(values);
-    }
-
-    private commitValue(): void {
-        const value = this.currentValue();
-
-        // No-op unless a form directive registered an accessor callback.
-        this.onChange(value);
-
-        const control = this.control();
-        if (control && !this.valuesAreEqual(control.value, value)) {
-            control.markAsDirty();
-            control.setValue(value);
-        }
-    }
-
-    private currentValue(): SelectFieldValue {
-        const values = untracked(this.selectedValues);
-
-        if (this.multiple()) {
-            return [...values];
-        }
-
-        return values.length > 0 ? values[0] : null;
-    }
-
-    private markAsTouched(): void {
-        this.onTouched();
-
-        const control = this.control();
-        if (control && !control.touched) {
-            control.markAsTouched();
-        }
-    }
-
-    private syncFromControl(control: AbstractControl): void {
-        this.controlOwnsValue = true;
-        this.setSelectedValues(this.normalizeValues(control.value));
-        this.controlDisabled.set(control.disabled);
-    }
-
-    private captureHostControl(): void {
-        const control = this.ngControl?.control ?? undefined;
-        if (control && untracked(this.hostControl) !== control) {
-            this.hostControl.set(control);
-        }
-    }
-
     /**
-     * Accepts whatever a control holds and reduces it to the option values this field can show:
+     * Accepts whatever the value holds and reduces it to the option values this field can show:
      * a single value for single selection, a de-duplicated list for multiple selection.
      */
     private normalizeValues(value: unknown): SelectOptionValue[] {
@@ -408,13 +301,5 @@ export class SelectField implements ControlValueAccessor {
         const unique = [...new Set(values)];
 
         return this.multiple() ? unique : unique.slice(0, 1);
-    }
-
-    private valuesAreEqual(current: unknown, next: SelectFieldValue): boolean {
-        if (Array.isArray(current) && Array.isArray(next)) {
-            return current.length === next.length && current.every((value, index) => value === next[index]);
-        }
-
-        return current === next;
     }
 }

@@ -1,10 +1,11 @@
-import { Component, OnDestroy, TemplateRef, signal, viewChild } from '@angular/core';
+import { Component, OnDestroy, TemplateRef, signal, viewChild, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button, Divider, IconButton, IconElement, LinearProgressIndicator, MaterialIcon, SheetsService, SideSheetRef, SnackbarRef, SnackbarService, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { SnackbarConfig } from './snackbar-config/snackbar-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-snackbars',
     imports: [
@@ -25,6 +26,8 @@ import { SnackbarConfig } from './snackbar-config/snackbar-config';
 })
 export class SnackbarsComponent implements OnDestroy {
     private configSheet: SideSheetRef<SnackbarConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public showCloseIcon = signal<boolean>(false);
@@ -339,6 +342,7 @@ class SnackbarRef<R = unknown> {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -357,49 +361,31 @@ class SnackbarRef<R = unknown> {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.showCloseIcon.setValue(this.showCloseIcon());
-        this.configSheet?.componentInstance?.showCloseIcon.registerOnChange(() => {
-            this.showCloseIcon.set(this.configSheet?.componentInstance?.showCloseIcon.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.stackedAction.setValue(this.stackedAction());
-        this.configSheet?.componentInstance?.stackedAction.registerOnChange(() => {
-            this.stackedAction.set(this.configSheet?.componentInstance?.stackedAction.value);
-        });
-
-        this.configSheet?.componentInstance?.replaceCurrent.setValue(this.replaceCurrent());
-        this.configSheet?.componentInstance?.replaceCurrent.registerOnChange(() => {
-            this.replaceCurrent.set(this.configSheet?.componentInstance?.replaceCurrent.value);
-        });
-
-        this.configSheet?.componentInstance?.duration.setValue(String(this.duration()));
-        this.configSheet?.componentInstance?.duration.registerOnChange(() => {
-            this.duration.set(Number(this.configSheet?.componentInstance?.duration.value));
-        });
-
-        this.configSheet?.componentInstance?.politeness.setValue(this.politeness());
-        this.configSheet?.componentInstance?.politeness.registerOnChange(() => {
-            this.politeness.set(this.configSheet?.componentInstance?.politeness.value);
-        });
-
-        this.configSheet?.componentInstance?.scheme.setValue(this.scheme());
-        this.configSheet?.componentInstance?.scheme.registerOnChange(() => {
-            this.scheme.set(this.configSheet?.componentInstance?.scheme.value);
-        });
-
-        this.configSheet?.componentInstance?.direction.setValue(this.direction());
-        this.configSheet?.componentInstance?.direction.registerOnChange(() => {
-            this.direction.set(this.configSheet?.componentInstance?.direction.value);
-        });
-
-        this.configSheet?.componentInstance?.position.setValue(this.position());
-        this.configSheet?.componentInstance?.position.registerOnChange(() => {
-            this.position.set(this.configSheet?.componentInstance?.position.value);
-        });
-
-        this.configSheet?.componentInstance?.bottomOffset.setValue(String(this.bottomOffset()));
-        this.configSheet?.componentInstance?.bottomOffset.registerOnChange(() => {
-            this.bottomOffset.set(Number(this.configSheet?.componentInstance?.bottomOffset.value));
-        });
+        this.configBinding = bindConfig(config.model, {
+            showCloseIcon: this.showCloseIcon(),
+            stackedAction: this.stackedAction(),
+            replaceCurrent: this.replaceCurrent(),
+            duration: String(this.duration()),
+            politeness: this.politeness(),
+            scheme: this.scheme(),
+            direction: this.direction(),
+            position: this.position(),
+            bottomOffset: String(this.bottomOffset()),
+        }, (value) => {
+            this.showCloseIcon.set(value.showCloseIcon);
+            this.stackedAction.set(value.stackedAction);
+            this.replaceCurrent.set(value.replaceCurrent);
+            this.duration.set(Number(value.duration));
+            this.politeness.set(value.politeness);
+            this.scheme.set(value.scheme);
+            this.direction.set(value.direction);
+            this.position.set(value.position);
+            this.bottomOffset.set(Number(value.bottomOffset));
+        }, this.injector);
     }
 }

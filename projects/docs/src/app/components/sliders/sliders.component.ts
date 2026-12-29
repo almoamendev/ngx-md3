@@ -1,9 +1,10 @@
-import { Component, computed, effect, OnDestroy, signal } from '@angular/core';
+import { Component, computed, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, Slider, SliderSize, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { SliderConfig, SliderValueFormat } from './slider-config/slider-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-sliders',
     imports: [
@@ -22,6 +23,8 @@ import { SliderConfig, SliderValueFormat } from './slider-config/slider-config';
 })
 export class SlidersComponent implements OnDestroy {
     private configSheet: SideSheetRef<SliderConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public showIcon = signal<boolean>(false);
@@ -45,11 +48,7 @@ import {
     IconElement, // optional
 } from '@almoamendev/ngx-md3';`;
 
-    public apiData: string = `// Inputs
-public control = input<AbstractControl | undefined>(undefined, {
-    alias: 'control',
-});
-public sliderSize = input<SliderSize>('x-small', {
+    public apiData: string = `// Inputspublic sliderSize = input<SliderSize>('x-small', {
     alias: 'slider-size',
 });
 public showValueLabel = input<boolean, unknown>(false, {
@@ -100,27 +99,25 @@ type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';`;
     <input type="range" min="0" max="100" step="1" md3-input-element>
 </md3-slider>
 
-<!-- checkbox input using form control -->
-<md3-slider [show-value-label]="true" slider-size="x-small" [control]="sliderControl">
-    <input type="range" min="0" max="100" step="1" md3-input-element>
-</md3-slider>
-
-<!-- checkbox input using form control name directive -->
+<!-- slider bound to a signal form field:
+     protected model = signal({ volume: 40 });
+     protected settings = form(this.model, (path) => {
+         min(path.volume, 0);
+         max(path.volume, 100);
+     }); -->
 <md3-slider [show-value-label]="true" slider-size="x-small">
-    <input type="range" min="0" max="100" step="1" md3-input-element formControlName="sliderControlName">
+    <input type="range" step="1" md3-input-element [formField]="settings.volume">
 </md3-slider>`;
     
     constructor(
         private sheetsService: SheetsService,
     ) {
-		effect(() => {
-			this.updateSize(this.sliderSize());
-		});
-
+        // The small sizes have no room for an icon.
         effect(() => {
-            this.updateShowValueLabel(this.showValueLabel());
-        });
-    }
+            if (this.sliderSize() === 'x-small' || this.sliderSize() === 'small') {
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, showIcon: false }));
+            }
+        });    }
 
     public openConfig(): void {
         if (this.configOpen()) {
@@ -141,6 +138,7 @@ type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -150,50 +148,24 @@ type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';`;
         this.configSheet?.close();
     }
 
-    private updateSize(size: SliderSize) {
-        if (size == 'x-small' || size == 'small') {
-            this.configSheet?.componentInstance?.showIcon.setValue(false);
-            this.configSheet?.componentInstance?.showIcon.disable();
-        } else {
-            this.configSheet?.componentInstance?.showIcon.enable();
-        }
-    }
-
-    private updateShowValueLabel(showValueLabel: boolean) {
-        if (showValueLabel) {
-            this.configSheet?.componentInstance?.valueFormat.enable();
-        } else {
-            this.configSheet?.componentInstance?.valueFormat.disable();
-        }
-    }
-
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.sliderSize.setValue(this.sliderSize());
-        this.configSheet?.componentInstance?.sliderSize.registerOnChange(() => {
-            this.sliderSize.set(this.configSheet?.componentInstance?.sliderSize.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.showValueLabel.setValue(this.showValueLabel());
-        this.configSheet?.componentInstance?.showValueLabel.registerOnChange(() => {
-            this.showValueLabel.set(this.configSheet?.componentInstance?.showValueLabel.value);
-        });
-
-        this.configSheet?.componentInstance?.showIcon.setValue(this.showIcon());
-        this.configSheet?.componentInstance?.showIcon.registerOnChange(() => {
-            this.showIcon.set(this.configSheet?.componentInstance?.showIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.valueFormat.setValue(this.valueFormat());
-        this.configSheet?.componentInstance?.valueFormat.registerOnChange(() => {
-            this.valueFormat.set(this.configSheet?.componentInstance?.valueFormat.value);
-        });
-
-        this.configSheet?.componentInstance?.disable.setValue(this.disable());
-        this.configSheet?.componentInstance?.disable.registerOnChange(() => {
-            this.disable.set(this.configSheet?.componentInstance?.disable.value);
-        });
-
-        this.updateSize(this.sliderSize());
-        this.updateShowValueLabel(this.showValueLabel());
+        this.configBinding = bindConfig(config.model, {
+            sliderSize: this.sliderSize(),
+            showValueLabel: this.showValueLabel(),
+            showIcon: this.showIcon(),
+            valueFormat: this.valueFormat(),
+            disable: this.disable(),
+        }, (value) => {
+            this.sliderSize.set(value.sliderSize);
+            this.showValueLabel.set(value.showValueLabel);
+            this.showIcon.set(value.showIcon);
+            this.valueFormat.set(value.valueFormat);
+            this.disable.set(value.disable);
+        }, this.injector);
     }
 }

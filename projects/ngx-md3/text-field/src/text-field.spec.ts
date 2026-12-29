@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField, required } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 
 import { TextField } from './text-field';
@@ -8,16 +8,19 @@ import { SupportingText } from './supporting-text';
 import { InputElement } from '@almoamendev/ngx-md3/core';
 
 @Component({
-    imports: [TextField, InputElement, SupportingText, ReactiveFormsModule],
+    imports: [TextField, InputElement, SupportingText, FormField],
     template: `
-        <md3-text-field label="Name" [control]="control">
-            <input md3-input-element type="text">
+        <md3-text-field label="Name">
+            <input md3-input-element type="text" [formField]="field">
             <span md3-supporting-text>Required</span>
         </md3-text-field>
     `,
 })
 class ControlHost {
-    control = new FormControl('', Validators.required);
+    model = signal('');
+    field = form(this.model, (path) => {
+        required(path);
+    });
 }
 
 @Component({
@@ -41,6 +44,19 @@ class NativeInputHost { }
 })
 class CounterHost { }
 
+@Component({
+    imports: [TextField, InputElement, FormField],
+    template: `
+        <md3-text-field label="Name" [input-counter]="10">
+            <input md3-input-element type="text" [formField]="field">
+        </md3-text-field>
+    `,
+})
+class ModelCounterHost {
+    model = signal('');
+    field = form(this.model);
+}
+
 describe('TextField', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -48,6 +64,7 @@ describe('TextField', () => {
                 ControlHost,
                 NativeInputHost,
                 CounterHost,
+                ModelCounterHost,
             ],
         }).compileComponents();
     });
@@ -59,7 +76,7 @@ describe('TextField', () => {
         expect(getTextField(fixture)).toBeTruthy();
     });
 
-    it('should not show an error for an invalid form control before it is touched or dirty', () => {
+    it('should not show an error for an invalid form field before it is touched or dirty', () => {
         const fixture = TestBed.createComponent(ControlHost);
         fixture.detectChanges();
 
@@ -68,11 +85,11 @@ describe('TextField', () => {
         expect(getSupportingText(fixture).classList).not.toContain('md3-has-error');
     });
 
-    it('should show an error when an invalid form control is touched', () => {
+    it('should show an error when an invalid form field is touched', () => {
         const fixture = TestBed.createComponent(ControlHost);
         fixture.detectChanges();
 
-        fixture.componentInstance.control.markAsTouched();
+        fixture.componentInstance.field().markAsTouched();
         fixture.detectChanges();
 
         expect(getTextField(fixture).inputError()).toBeTrue();
@@ -80,14 +97,14 @@ describe('TextField', () => {
         expect(getSupportingText(fixture).classList).toContain('md3-has-error');
     });
 
-    it('should clear the error when the form control becomes valid', () => {
+    it('should clear the error when the form field becomes valid', () => {
         const fixture = TestBed.createComponent(ControlHost);
         fixture.detectChanges();
 
-        fixture.componentInstance.control.markAsTouched();
+        fixture.componentInstance.field().markAsTouched();
         fixture.detectChanges();
 
-        fixture.componentInstance.control.setValue('Ada');
+        fixture.componentInstance.model.set('Ada');
         fixture.detectChanges();
 
         expect(getTextField(fixture).inputError()).toBeFalse();
@@ -138,6 +155,16 @@ describe('TextField', () => {
         fixture.detectChanges();
 
         expect(getCounter(fixture).textContent?.trim()).toBe('3/10');
+    });
+
+    it('should update the input counter when the model changes', async () => {
+        const fixture = TestBed.createComponent(ModelCounterHost);
+        await fixture.whenStable();
+
+        fixture.componentInstance.model.set('Grace');
+        await fixture.whenStable();
+
+        expect(getCounter(fixture).textContent?.trim()).toBe('5/10');
     });
 });
 
