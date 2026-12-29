@@ -43,7 +43,7 @@ import {
 public indeterminate = input<boolean, unknown>(false, {
     transform: booleanAttribute
 });
-public wavy = input<boolean, unknown>(false, { // linear only
+public wavy = input<boolean, unknown>(false, {
     transform: booleanAttribute
 });
 public thickness = input<4 | 8>(4);
@@ -53,7 +53,7 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
     public apiUsage: string = `<!-- Component usage -->
 
 <!-- circular progress indicator -->
-<md3-circular-progress-indicator [indeterminate]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-circular-progress-indicator>
+<md3-circular-progress-indicator [indeterminate]="false" [wavy]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-circular-progress-indicator>
 
 <!-- linear progress indicator -->
 <md3-linear-progress-indicator [indeterminate]="false" [wavy]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-linear-progress-indicator>`;

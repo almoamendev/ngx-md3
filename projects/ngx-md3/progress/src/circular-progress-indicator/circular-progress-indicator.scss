@@ -112,6 +112,79 @@
                 }
             }
         }
+
+        /*
+         * Wavy shape. The ring turns by one wave (40deg) a second, and the dash offset moves back
+         * along the path by the same amount, so the arc's ends stay put while the wave travels.
+         */
+        &.md3-wavy {
+            /* (4 + 4) / (2π × 20.4) × 100 */
+            --gap: 6.2413;
+            --size: calc(var(--md3-scale, 1) * 2.75rem + 1em);
+
+            &.md3-thickness-8dp {
+                --gap: 9.362; /* (4 + 8) / (2π × 20.4) × 100 */
+            }
+
+            .md3-active-indicator {
+                transform: rotate(calc(-90deg + var(--md3-circular-wave) * 40deg));
+                animation: md3-circular-wave 1s linear infinite;
+            }
+
+            &:not(.md3-indeterminate) .md3-active-indicator {
+                /* The wave starts 11.111% of a turn early. */
+                stroke-dasharray: calc(var(--progress) * 1px) 200px;
+                stroke-dashoffset: calc((var(--md3-circular-wave) - 1) * 11.111px);
+                transition:
+                    d 500ms cubic-bezier(0.2, 0, 0, 1),
+                    stroke-dasharray var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing),
+                    stroke-opacity var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
+            }
+
+            &.md3-indeterminate .md3-circlar-indicator .md3-active-indicator {
+                stroke-dashoffset: calc((var(--md3-circular-wave) - 1) * 11.111px);
+                animation:
+                    wavy-indicator-fill calc(var(--md-motion-standard-slow-effects-duration) * 9.6) var(--md-motion-standard-slow-effects-easing) infinite,
+                    md3-circular-wave 1s linear infinite;
+            }
+        }
+    }
+}
+
+/* Registered so that the browser can interpolate it. */
+@property --md3-circular-wave {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@keyframes md3-circular-wave {
+    from {
+        --md3-circular-wave: 0;
+    }
+    to {
+        --md3-circular-wave: 1;
+    }
+}
+
+/* `indicator-fill`, with a gap longer than the wavy path so that the dash never repeats. */
+@keyframes wavy-indicator-fill {
+    0% {
+        stroke-dasharray: 0 200;
+    }
+    25% {
+        stroke-dasharray: 50 200;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    50% {
+        stroke-dasharray: 0 200;
+    }
+    75% {
+        stroke-dasharray: 50 200;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    100% {
+        stroke-dasharray: 0 200;
     }
 }
 

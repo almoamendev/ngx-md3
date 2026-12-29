@@ -1,12 +1,18 @@
-<div class="md3-indicator-container" [class.md3-thickness-8dp]="thickness() == 8" [class.md3-indeterminate]="indeterminate()" [style.--progress]="progressValue()">
-    <!-- Keyed on thickness so that the SVG is redrawn when it changes. The track has separate
-         keyframes per thickness; this restarts it together with the arc and the turn. -->
-    @for (size of [thickness()]; track size) {
+<div class="md3-indicator-container" [class.md3-thickness-8dp]="thickness() == 8" [class.md3-indeterminate]="indeterminate()" [class.md3-wavy]="wavy()" [style.--progress]="progressValue()">
+    <!-- Keyed on thickness and shape so that the SVG is redrawn when either changes. They use
+         different keyframes; this restarts them all together. -->
+    @for (key of [thickness() + '-' + wavy()]; track key) {
         <!-- Geometry is in attributes so that pathLength is measured against it in every browser.
-             The view box is centred on 0,0 and measured in dp (40dp, or 44dp when thick). -->
-        <svg class="md3-circlar-indicator" [attr.viewBox]="thickness() == 8 ? '-22 -22 44 44' : '-20 -20 40 40'">
-            <circle class="md3-track" r="18" pathLength="100"></circle>
-            <circle class="md3-active-indicator" r="18" pathLength="100"></circle>
+             The view box is centred on 0,0 and measured in dp. -->
+        <svg class="md3-circlar-indicator" [attr.viewBox]="-size() / 2 + ' ' + -size() / 2 + ' ' + size() + ' ' + size()">
+            <circle class="md3-track" [attr.r]="wavy() ? 20.4 : 18" pathLength="100"></circle>
+            @if (wavy()) {
+                <!-- One wave more than a full turn, hence 100 × 10 / 9. `d` as a style too, so that
+                     browsers with CSS `d` animate the flattening. -->
+                <path class="md3-active-indicator" [attr.d]="wave()" [style.d]="'path(&quot;' + wave() + '&quot;)'" pathLength="111.111"></path>
+            } @else {
+                <circle class="md3-active-indicator" r="18" pathLength="100"></circle>
+            }
         </svg>
     }
 </div>

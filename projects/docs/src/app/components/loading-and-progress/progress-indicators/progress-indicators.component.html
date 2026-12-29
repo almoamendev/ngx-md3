@@ -20,7 +20,7 @@
     </button>
 
     <div style="max-width: 32em; width: 100%; text-align: center;">
-        <md3-circular-progress-indicator [indeterminate]="indeterminate()" [thickness]="thickness()" [progress]="progress()" [color]="color()" style="margin-bottom: 1em;"></md3-circular-progress-indicator>
+        <md3-circular-progress-indicator [indeterminate]="indeterminate()" [wavy]="wavy()" [thickness]="thickness()" [progress]="progress()" [color]="color()" style="margin-bottom: 1em;"></md3-circular-progress-indicator>
         <md3-linear-progress-indicator [indeterminate]="indeterminate()" [wavy]="wavy()" [thickness]="thickness()" [progress]="progress()" [color]="color()"></md3-linear-progress-indicator>
     </div>
 </app-playground>
@@ -48,7 +48,7 @@
             <tr>
                 <td>
                     wavy
-                    <p md3-type-body size="small">Linear indicator only. Draws the active indicator as a wave, which flattens at 10% and below and at 95% and above.</p>
+                    <p md3-type-body size="small">Draws the active indicator as a wave. When determinate, it flattens at 10% and below and at 95% and above.</p>
                 </td>
                 <td>input&lt;boolean&gt;</td>
                 <td style="white-space: nowrap;">false</td>
