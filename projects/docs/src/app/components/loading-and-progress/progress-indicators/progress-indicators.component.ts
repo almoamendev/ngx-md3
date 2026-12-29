@@ -25,6 +25,7 @@ export class ProgressIndicatorsComponent implements OnDestroy {
     public configOpen = signal(false);
 
     public indeterminate = signal<boolean>(false);
+    public wavy = signal<boolean>(false);
     public thickness = signal<4 | 8>(4);
     public progress = signal<number>(0);
     public color = signal<'primary' | 'secondary' | 'tertiary'>('primary');
@@ -39,6 +40,9 @@ import {
 public indeterminate = input<boolean, unknown>(false, {
     transform: booleanAttribute
 });
+public wavy = input<boolean, unknown>(false, { // linear only
+    transform: booleanAttribute
+});
 public thickness = input<4 | 8>(4);
 public progress = input<number>(0);
 public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
@@ -49,7 +53,7 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
 <md3-circular-progress-indicator [indeterminate]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-circular-progress-indicator>
 
 <!-- linear progress indicator -->
-<md3-linear-progress-indicator [indeterminate]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-linear-progress-indicator>`;
+<md3-linear-progress-indicator [indeterminate]="false" [wavy]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-linear-progress-indicator>`;
     
     constructor(
         private sheetsService: SheetsService,
@@ -95,6 +99,11 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
         this.configSheet?.componentInstance?.indeterminate.setValue(this.indeterminate());
         this.configSheet?.componentInstance?.indeterminate.registerOnChange(() => {
             this.indeterminate.set(this.configSheet?.componentInstance?.indeterminate.value);
+        });
+
+        this.configSheet?.componentInstance?.wavy.setValue(this.wavy());
+        this.configSheet?.componentInstance?.wavy.registerOnChange(() => {
+            this.wavy.set(this.configSheet?.componentInstance?.wavy.value);
         });
 
         this.configSheet?.componentInstance?.thickness.setValue(this.thickness().toString());

@@ -24,6 +24,7 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
 })
 export class ProgressConfig {
     public indeterminate: FormControl = new FormControl<boolean>(false);
+    public wavy: FormControl = new FormControl<boolean>(false);
     public thickness: FormControl = new FormControl<string>('4');
     public progress: FormControl = new FormControl<number>(0);
     protected progressValue = toSignal(this.progress.valueChanges, { initialValue: this.progress.value });

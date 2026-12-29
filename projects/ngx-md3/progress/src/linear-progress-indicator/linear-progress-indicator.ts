@@ -1,4 +1,5 @@
 import { booleanAttribute, Component, computed, effect, ElementRef, input } from '@angular/core';
+import { wavePath } from './wave';
 
 @Component({
     selector: 'md3-linear-progress-indicator',
@@ -14,6 +15,9 @@ import { booleanAttribute, Component, computed, effect, ElementRef, input } from
 })
 export class LinearProgressIndicator {
     public indeterminate = input<boolean, unknown>(false, {
+        transform: booleanAttribute
+    });
+    public wavy = input<boolean, unknown>(false, {
         transform: booleanAttribute
     });
     public thickness = input<4 | 8>(4);
@@ -32,6 +36,12 @@ export class LinearProgressIndicator {
 
         return progress;
     });
+
+    /** The wave flattens near the start and the end of determinate progress. */
+    protected flat = computed(() => this.progressValue() <= 10 || this.progressValue() >= 95);
+
+    protected determinateWave = computed(() => wavePath(40, this.flat() ? 0 : 3));
+    protected indeterminateWave = wavePath(40, 3);
 
     constructor(private el: ElementRef) {
         effect((onCleanup) => {
