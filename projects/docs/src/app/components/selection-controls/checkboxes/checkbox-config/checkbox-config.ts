@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-checkbox-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -20,9 +21,12 @@ import { IconButton, IconElement, InputElement, MaterialIcon, SideSheetBody, Sid
     styleUrl: './checkbox-config.scss',
 })
 export class CheckboxConfig {
-    public disableStateLayer: FormControl = new FormControl<boolean>(false);
-    public disable: FormControl = new FormControl<boolean>(false);
-    public setError: FormControl = new FormControl<boolean>(false);
+    public readonly model = signal({
+        disableStateLayer: false,
+        disable: false,
+        setError: false,
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<CheckboxConfig>

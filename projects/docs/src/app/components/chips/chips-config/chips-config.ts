@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, disabled, form } from '@angular/forms/signals';
 import { ChipStyle, ChipType, IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-chips-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -21,12 +22,19 @@ import { ChipStyle, ChipType, IconButton, IconElement, InputElement, MaterialIco
     styleUrl: './chips-config.scss',
 })
 export class ChipsConfig {
-    public chipType: FormControl = new FormControl<ChipType>('assist');
-    public chipStyle: FormControl = new FormControl<ChipStyle>('default');
-    public disabled: FormControl = new FormControl<boolean>(false);
-    public leadingIcon: FormControl = new FormControl<boolean>(false);
-    public avatar: FormControl = new FormControl<boolean>(false);
-    public trailingIcon: FormControl = new FormControl<boolean>(false);
+    public readonly model = signal({
+        chipType: 'assist' as ChipType,
+        chipStyle: 'default' as ChipStyle,
+        disabled: false,
+        leadingIcon: false,
+        avatar: false,
+        trailingIcon: false,
+    });
+    public readonly fields = form(this.model, (path) => {
+        disabled(path.leadingIcon, ({ valueOf }) => !['assist', 'input'].includes(valueOf(path.chipType)));
+        disabled(path.avatar, ({ valueOf }) => valueOf(path.chipType) !== 'input');
+        disabled(path.trailingIcon, ({ valueOf }) => valueOf(path.chipType) !== 'filter');
+    });
 
     constructor(
         private sideSheetRef: SideSheetRef<ChipsConfig>

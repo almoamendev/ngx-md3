@@ -1,8 +1,7 @@
 /**
- * The arrangement strategy used to size and position carousel items.
+ * The Material Design 3 carousel layouts.
  *
- * Material Design 3 defines four layouts. Only `multi-browse` is implemented today; the
- * remaining values will be added to this union as their strategies land, which is a
- * non-breaking change for consumers.
+ * The centre-aligned hero is `hero` with `alignment="center"`, and the multi-aspect ratio layout
+ * is `uncontained` with an `aspect-ratio` on each item.
  */
-export type CarouselLayout = 'multi-browse';
+export type CarouselLayout = 'multi-browse' | 'uncontained' | 'hero' | 'full-screen';

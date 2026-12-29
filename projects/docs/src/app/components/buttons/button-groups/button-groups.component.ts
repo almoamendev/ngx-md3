@@ -1,10 +1,11 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { Button, ButtonGroup, ButtonGroupSelection, ButtonGroupType, ButtonSize, Divider, IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { ButtonGroupConfig } from './button-group-config/button-group-config';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { RouterLink } from "@angular/router";
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-button-groups',
     imports: [
@@ -25,6 +26,8 @@ import { RouterLink } from "@angular/router";
 })
 export class ButtonGroupsComponent implements OnDestroy {
     private configSheet: SideSheetRef<ButtonGroupConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public buttonSize = signal<ButtonSize>('small');
@@ -121,6 +124,7 @@ type ButtonGroupSelection = 'none' | 'single' | 'multiple' | 'manual';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -131,19 +135,19 @@ type ButtonGroupSelection = 'none' | 'single' | 'multiple' | 'manual';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.buttonSize.setValue(this.buttonSize());
-        this.configSheet?.componentInstance?.buttonSize.registerOnChange(() => {
-            this.buttonSize.set(this.configSheet?.componentInstance?.buttonSize.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.isConntected.setValue(this.groupType() == 'connected');
-        this.configSheet?.componentInstance?.isConntected.registerOnChange(() => {
-            this.groupType.set(this.configSheet?.componentInstance?.isConntected.value ? 'connected' : 'standard');
-        });
-
-        this.configSheet?.componentInstance?.selectionType.setValue(this.selection());
-        this.configSheet?.componentInstance?.selectionType.registerOnChange(() => {
-            this.selection.set(this.configSheet?.componentInstance?.selectionType.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            buttonSize: this.buttonSize(),
+            isConntected: this.groupType() == 'connected',
+            selectionType: this.selection(),
+        }, (value) => {
+            this.buttonSize.set(value.buttonSize);
+            this.groupType.set(value.isConntected ? 'connected' : 'standard');
+            this.selection.set(value.selectionType);
+        }, this.injector);
     }
 }

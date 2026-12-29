@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
+import { Component, effect, inject, OnDestroy, signal, EffectRef, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppBar, AppBarHeader, AppBarScrollingStyle, AppBarType, Avatar, IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../components/playground/playground';
@@ -6,6 +6,7 @@ import { Shiki } from '../../components/shiki/shiki';
 import { AppBarConfig } from './app-bar-config/app-bar-config';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-app-bar',
     imports: [
@@ -27,6 +28,8 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 })
 export class AppBarComponent implements OnDestroy {
     private configSheet: SideSheetRef<AppBarConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public barType = signal<AppBarType>('small');
@@ -133,15 +136,7 @@ type AppBarScrollingStyle = 'none' | 'transparent' | 'elevate';`;
 
     constructor(
         private sheetsService: SheetsService,
-    ) {
-        effect(() => {
-            if (this.barType() == 'search') {
-                this.configSheet?.componentInstance?.customHeader.disable();
-            } else {
-                this.configSheet?.componentInstance?.customHeader.enable();
-            }
-        });
-    }
+    ) {    }
 
     public openConfig(): void {
         if (this.configOpen()) {
@@ -161,6 +156,7 @@ type AppBarScrollingStyle = 'none' | 'transparent' | 'elevate';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -171,35 +167,24 @@ type AppBarScrollingStyle = 'none' | 'transparent' | 'elevate';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.barType.setValue(this.barType());
-        this.configSheet?.componentInstance?.barType.registerOnChange(() => {
-            this.barType.set(this.configSheet?.componentInstance?.barType.value!);
-        });
-
-        this.configSheet?.componentInstance?.customHeader.setValue(this.customHeader());
-        this.configSheet?.componentInstance?.customHeader.registerOnChange(() => {
-            this.customHeader.set(this.configSheet?.componentInstance?.customHeader.value!);
-        });
-
-        this.configSheet?.componentInstance?.scrollStyle.setValue(this.scrollStyle());
-        this.configSheet?.componentInstance?.scrollStyle.registerOnChange(() => {
-            this.scrollStyle.set(this.configSheet?.componentInstance?.scrollStyle.value!);
-        });
-
-        this.configSheet?.componentInstance?.autoHide.setValue(this.autoHide());
-        this.configSheet?.componentInstance?.autoHide.registerOnChange(() => {
-            this.autoHide.set(this.configSheet?.componentInstance?.autoHide.value!);
-        });
-
-        this.configSheet?.componentInstance?.centerAligned.setValue(this.centerAligned());
-        this.configSheet?.componentInstance?.centerAligned.registerOnChange(() => {
-            this.centerAligned.set(this.configSheet?.componentInstance?.centerAligned.value!);
-        });
-
-        if (this.barType() == 'search') {
-            this.configSheet?.componentInstance?.customHeader.disable();
-        } else {
-            this.configSheet?.componentInstance?.customHeader.enable();
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
         }
+
+        this.configBinding = bindConfig(config.model, {
+            barType: this.barType(),
+            customHeader: this.customHeader(),
+            scrollStyle: this.scrollStyle(),
+            autoHide: this.autoHide(),
+            centerAligned: this.centerAligned(),
+        }, (value) => {
+            this.barType.set(value.barType);
+            this.customHeader.set(value.customHeader);
+            this.scrollStyle.set(value.scrollStyle);
+            this.autoHide.set(value.autoHide);
+            this.centerAligned.set(value.centerAligned);
+        }, this.injector);
+
     }
 }

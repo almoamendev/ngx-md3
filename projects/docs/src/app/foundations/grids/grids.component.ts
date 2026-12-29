@@ -1,9 +1,10 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal, EffectRef, Injector } from '@angular/core';
 import { Grid, GridItem, IconButton, IconElement, LayoutService, MaterialIcon, SheetsService, SideSheetRef, TypeBody, Divider, TypeHeadline, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../components/playground/playground';
 import { Shiki } from '../../components/shiki/shiki';
 import { GridConfig } from './grid-config/grid-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
   selector: 'app-grids',
   imports: [
@@ -26,6 +27,8 @@ export class GridsComponent implements OnDestroy {
     protected readonly layout = inject(LayoutService);
 
     private configSheet: SideSheetRef<GridConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     private simulatedColumns = signal<string>('auto');
@@ -93,6 +96,7 @@ public colSpan = input(1, {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -103,9 +107,15 @@ public colSpan = input(1, {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.columns.setValue(this.simulatedColumns());
-        this.configSheet?.componentInstance?.columns.registerOnChange(() => {
-            this.simulatedColumns.set(this.configSheet?.componentInstance?.columns.value ?? 'auto');
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
+
+        this.configBinding = bindConfig(config.model, {
+            columns: this.simulatedColumns(),
+        }, (value) => {
+            this.simulatedColumns.set(value.columns ?? 'auto');
+        }, this.injector);
     }
 }

@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TextColor, TextSize, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 type TypeScale = 'display' | 'headline' | 'title' | 'body' | 'label';
@@ -7,6 +7,7 @@ type TypeScale = 'display' | 'headline' | 'title' | 'body' | 'label';
 @Component({
     selector: 'app-typography-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -24,10 +25,13 @@ type TypeScale = 'display' | 'headline' | 'title' | 'body' | 'label';
     styleUrl: './typography-config.scss',
 })
 export class TypographyConfig {
-    public scale: FormControl = new FormControl<TypeScale>('display');
-    public size: FormControl = new FormControl<TextSize>('large');
-    public emphasized: FormControl = new FormControl<boolean>(false);
-    public color: FormControl = new FormControl<TextColor | 'default'>('default');
+    public readonly model = signal({
+        scale: 'display' as TypeScale,
+        size: 'large' as TextSize,
+        emphasized: false,
+        color: 'default' as TextColor | 'default',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<TypographyConfig>

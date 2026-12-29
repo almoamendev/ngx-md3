@@ -9,7 +9,7 @@ A standalone, signals-first Angular component library that follows the Material 
 - **Material Design 3** — color, shape, elevation, and motion tokens taken straight from the MD3 spec.
 - **Signals-first** — standalone components built on Angular Signals, with `model()` for real two-way bindings where they matter.
 - **Accessible by default** — correct ARIA roles, states, and keyboard behavior are built into every component, not bolted on afterward.
-- **Plays well with forms** — every input-like component works with Angular Reactive Forms out of the box.
+- **Plays well with forms** — every input-like component works with Angular Signal Forms: bind it with `[formField]`. Zoneless and signals only.
 - **Fully themeable** — swap the entire palette by overriding CSS custom properties, no rebuild required.
 - **Tree-shakeable** — every component is a standalone import; pull in a button without dragging along the rest of the library.
 

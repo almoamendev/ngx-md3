@@ -1,20 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl } from '@angular/forms';
+import { disabled, form, FormField } from '@angular/forms/signals';
+import { By } from '@angular/platform-browser';
 
 import { Checkbox } from './checkbox';
 import { InputElement } from '@almoamendev/ngx-md3/core';
 
 @Component({
-  imports: [Checkbox, InputElement],
+  imports: [Checkbox, InputElement, FormField],
   template: `
-    <md3-checkbox [control]="control">
-      <input md3-input-element type="checkbox">
+    <md3-checkbox>
+      <input md3-input-element type="checkbox" [formField]="field">
     </md3-checkbox>
   `
 })
 class CheckboxHost {
-  public control = new FormControl(false);
+  public disabled = signal(false);
+  public model = signal<boolean | null>(false);
+  public field = form(this.model, (path) => {
+    disabled(path, () => this.disabled());
+  });
 }
 
 describe('Checkbox', () => {
@@ -37,7 +42,7 @@ describe('Checkbox', () => {
   });
 });
 
-describe('Checkbox with control', () => {
+describe('Checkbox with a form field', () => {
   let fixture: ComponentFixture<CheckboxHost>;
   let host: CheckboxHost;
 
@@ -52,19 +57,34 @@ describe('Checkbox with control', () => {
     fixture.detectChanges();
   });
 
-  it('should sync projected input disabled state from the form control', () => {
+  it('should sync projected input disabled state from the form field', () => {
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
 
     expect(input.disabled).toBeFalse();
 
-    host.control.disable();
+    host.disabled.set(true);
     fixture.detectChanges();
 
     expect(input.disabled).toBeTrue();
 
-    host.control.enable();
+    host.disabled.set(false);
     fixture.detectChanges();
 
     expect(input.disabled).toBeFalse();
+  });
+
+  it('should follow the field value, including indeterminate', () => {
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    const checkbox = fixture.debugElement.query(By.directive(Checkbox)).componentInstance as Checkbox;
+
+    input.click();
+    fixture.detectChanges();
+    expect(host.model()).toBeTrue();
+    expect(checkbox.state()).toBeTrue();
+
+    host.model.set(null);
+    fixture.detectChanges();
+    expect(input.indeterminate).toBeTrue();
+    expect(checkbox.state()).toBeNull();
   });
 });

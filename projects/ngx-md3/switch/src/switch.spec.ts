@@ -1,20 +1,24 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl } from '@angular/forms';
+import { disabled, form, FormField } from '@angular/forms/signals';
 
 import { Switch } from './switch';
 import { InputElement } from '@almoamendev/ngx-md3/core';
 
 @Component({
-  imports: [Switch, InputElement],
+  imports: [Switch, InputElement, FormField],
   template: `
-    <md3-switch [control]="control">
-      <input md3-input-element type="checkbox">
+    <md3-switch>
+      <input md3-input-element type="checkbox" [formField]="field">
     </md3-switch>
   `
 })
 class SwitchHost {
-  public control = new FormControl(false);
+  public disabled = signal(false);
+  public model = signal(false);
+  public field = form(this.model, (path) => {
+    disabled(path, () => this.disabled());
+  });
 }
 
 describe('Switch', () => {
@@ -37,7 +41,7 @@ describe('Switch', () => {
   });
 });
 
-describe('Switch with control', () => {
+describe('Switch with a form field', () => {
   let fixture: ComponentFixture<SwitchHost>;
   let host: SwitchHost;
 
@@ -52,17 +56,17 @@ describe('Switch with control', () => {
     fixture.detectChanges();
   });
 
-  it('should sync projected input disabled state from the form control', () => {
+  it('should sync projected input disabled state from the form field', () => {
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
 
     expect(input.disabled).toBeFalse();
 
-    host.control.disable();
+    host.disabled.set(true);
     fixture.detectChanges();
 
     expect(input.disabled).toBeTrue();
 
-    host.control.enable();
+    host.disabled.set(false);
     fixture.detectChanges();
 
     expect(input.disabled).toBeFalse();

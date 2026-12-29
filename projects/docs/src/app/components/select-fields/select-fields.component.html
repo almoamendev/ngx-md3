@@ -99,6 +99,22 @@
             </tr>
             <tr>
                 <td>
+                    value
+                    <p md3-type-body size="small">The selected value, or an array with <code>multiple</code>. Bound by <code>[formField]</code> or <code>[(value)]</code>.</p>
+                </td>
+                <td>model&lt;SelectFieldValue&gt;</td>
+                <td style="white-space: nowrap;">undefined</td>
+            </tr>
+            <tr>
+                <td>
+                    readonly
+                    <p md3-type-body size="small">Keeps the menu from opening.</p>
+                </td>
+                <td>input&lt;boolean&gt;</td>
+                <td style="white-space: nowrap;">false</td>
+            </tr>
+            <tr>
+                <td>
                     <i>menu-colors</i>
                     <p md3-type-body size="small">Sets the color scheme of the options menu.</p>
                 </td>
@@ -122,18 +138,10 @@
             <tr>
                 <td>
                     disabled
-                    <p md3-type-body size="small">Disables the field. With a form control, use control.disable() instead.</p>
+                    <p md3-type-body size="small">Disables the field. With <code>[formField]</code>, use a <code>disabled()</code> rule in the form schema instead.</p>
                 </td>
                 <td>input&lt;boolean&gt;</td>
                 <td style="white-space: nowrap;">false</td>
-            </tr>
-            <tr>
-                <td>
-                    control
-                    <p md3-type-body size="small">Input form control object (see angular forms and form controls).</p>
-                </td>
-                <td>input&lt;AbstractControl&gt;</td>
-                <td style="white-space: nowrap;">undefined</td>
             </tr>
         </tbody>
     </table>
@@ -154,14 +162,12 @@
         <code>multiple</code>. An empty single selection reports <code>null</code>.
     </li>
     <li>
-        The component supports <code>[formControl]</code>, <code>formControlName</code> and
-        <code>[(ngModel)]</code> directly on <code>md3-select-field</code>, because the field owns
-        its own input element. The <code>control</code> input does the same job as on the
-        <a routerLink="/components/text-fields"><code>md3-text-field</code></a>.
+        Bind <code>[formField]</code> or <code>[(value)]</code> directly on <code>md3-select-field</code>, because the
+        field owns its own input element.
     </li>
     <li>
-        <code>selected</code> on an option sets the starting selection. A bound form control
-        overrides it: from the first value the control writes, the control is the source of truth.
+        <code>selected</code> on an option sets the starting selection. A bound value
+        overrides it: a bound value is the source of truth.
     </li>
     <li>
         A value that has no matching option yet is kept. It appears as soon as the option list

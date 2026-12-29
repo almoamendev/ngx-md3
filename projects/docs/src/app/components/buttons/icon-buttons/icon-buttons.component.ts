@@ -1,9 +1,10 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { ButtonSize, IconButton, IconButtonType, IconButtonWidth, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from "@almoamendev/ngx-md3";
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { IconButtonConfig } from './icon-button-config/icon-button-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-icon-buttons',
     imports: [
@@ -20,6 +21,8 @@ import { IconButtonConfig } from './icon-button-config/icon-button-config';
 })
 export class IconButtonsComponent implements OnDestroy {
     private configSheet: SideSheetRef<IconButtonConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public buttonSize = signal<ButtonSize>('small');
@@ -104,6 +107,7 @@ type IconButtonWidth = 'default' | 'narrow' | 'wide';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -114,30 +118,24 @@ type IconButtonWidth = 'default' | 'narrow' | 'wide';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.buttonSize.setValue(this.buttonSize());
-        this.configSheet?.componentInstance?.buttonSize.registerOnChange(() => {
-            this.buttonSize.set(this.configSheet?.componentInstance?.buttonSize.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.buttonType.setValue(this.buttonType());
-        this.configSheet?.componentInstance?.buttonType.registerOnChange(() => {
-            this.buttonType.set(this.configSheet?.componentInstance?.buttonType.value);
-        });
-
-        this.configSheet?.componentInstance?.buttonWidth.setValue(this.buttonWidth());
-        this.configSheet?.componentInstance?.buttonWidth.registerOnChange(() => {
-            this.buttonWidth.set(this.configSheet?.componentInstance?.buttonWidth.value);
-        });
-
-        this.configSheet?.componentInstance?.isSquared.setValue(this.isSquared());
-        this.configSheet?.componentInstance?.isSquared.registerOnChange(() => {
-            this.isSquared.set(this.configSheet?.componentInstance?.isSquared.value);
-        });
-
-        this.configSheet?.componentInstance?.isSelected.setValue(this.isSelected() === null ? 'none' : 'toggle');
-        this.configSheet?.componentInstance?.isSelected.registerOnChange(() => {
-            const selection = this.configSheet?.componentInstance?.isSelected.value;
+        this.configBinding = bindConfig(config.model, {
+            buttonSize: this.buttonSize(),
+            buttonType: this.buttonType(),
+            buttonWidth: this.buttonWidth(),
+            isSquared: this.isSquared(),
+            isSelected: this.isSelected() === null ? 'none' : 'toggle',
+        }, (value) => {
+            this.buttonSize.set(value.buttonSize);
+            this.buttonType.set(value.buttonType);
+            this.buttonWidth.set(value.buttonWidth);
+            this.isSquared.set(value.isSquared);
+            const selection = value.isSelected;
             this.isSelected.set(selection == 'none' ? null : false);
-        });
+        }, this.injector);
     }
 }

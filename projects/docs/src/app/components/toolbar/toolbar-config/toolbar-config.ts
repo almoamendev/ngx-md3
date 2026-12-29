@@ -1,5 +1,5 @@
-import { Component, signal } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal, computed } from '@angular/core';
+import { FieldContext, FormField, disabled, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, ToolbarAlignment, ToolbarColor, ToolbarScrollAction, ToolbarType, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 /** `auto` lets the scaffold region pick the orientation. */
@@ -8,6 +8,7 @@ export type ToolbarOrientationChoice = 'horizontal' | 'vertical';
 @Component({
     selector: 'app-toolbar-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -25,16 +26,26 @@ export type ToolbarOrientationChoice = 'horizontal' | 'vertical';
     styleUrl: './toolbar-config.scss',
 })
 export class ToolbarConfig {
-    public toolbarType: FormControl<ToolbarType> = new FormControl<ToolbarType>('floating', { nonNullable: true });
-    public toolbarColor: FormControl<ToolbarColor> = new FormControl<ToolbarColor>('standard', { nonNullable: true });
-    public orientation: FormControl<ToolbarOrientationChoice> = new FormControl<ToolbarOrientationChoice>('horizontal', { nonNullable: true });
-    public alignment: FormControl<ToolbarAlignment> = new FormControl<ToolbarAlignment>('center', { nonNullable: true });
-    public scrollAction: FormControl<ToolbarScrollAction> = new FormControl<ToolbarScrollAction>('none', { nonNullable: true });
-    public fabPosition: FormControl<'start' | 'end'> = new FormControl<'start' | 'end'>('end', { nonNullable: true });
-    public showFab: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-    public persistentItem: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
+    public readonly model = signal({
+        toolbarType: 'floating' as ToolbarType,
+        toolbarColor: 'standard' as ToolbarColor,
+        orientation: 'horizontal' as ToolbarOrientationChoice,
+        alignment: 'center' as ToolbarAlignment,
+        scrollAction: 'none' as ToolbarScrollAction,
+        fabPosition: 'end' as 'start' | 'end',
+        showFab: false,
+        persistentItem: false,
+    });
+    public readonly fields = form(this.model, (path) => {
+        const docked = ({ valueOf }: FieldContext<unknown>) => valueOf(path.toolbarType) === 'docked';
+        disabled(path.fabPosition, docked);
+        disabled(path.showFab, docked);
+        disabled(path.persistentItem, docked);
+        disabled(path.scrollAction, ({ valueOf }) => valueOf(path.orientation) === 'vertical');
+    });
 
-    public disableCollapse = signal<boolean>(false);
+    protected disableCollapse = computed(() =>
+        this.model().orientation !== 'vertical' && this.model().toolbarType === 'docked');
 
     constructor(
         private sideSheetRef: SideSheetRef<ToolbarConfig>

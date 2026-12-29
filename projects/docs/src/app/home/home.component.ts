@@ -55,7 +55,7 @@ export class HomeComponent {
         {
             icon: 'checklist',
             title: 'Plays well with forms',
-            description: 'Every input-like component works with Angular Reactive Forms out of the box — FormControl in, FormControl out.',
+            description: 'Every input-like component works with Angular Signal Forms out of the box — bind a field with [formField].',
         },
         {
             icon: 'tune',

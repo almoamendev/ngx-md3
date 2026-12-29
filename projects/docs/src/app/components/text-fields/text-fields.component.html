@@ -83,14 +83,6 @@
                 <td>input&lt;boolean | number&gt;</td>
                 <td style="white-space: nowrap;">false</td>
             </tr>
-            <tr>
-                <td>
-                    control
-                    <p md3-type-body size="small">Input form control object (see angular forms and form controls).</p>
-                </td>
-                <td>input&lt;AbstractControl&gt;</td>
-                <td style="white-space: nowrap;">undefined</td>
-            </tr>
         </tbody>
     </table>
 </div>
@@ -114,7 +106,7 @@
     </li>
     <li>
         The error state is driven by <code>aria-invalid</code> on the native input, or automatically derived
-        from a bound <code>control</code> (invalid and touched/dirty) or a <code>formControlName</code>.
+        from the <code>[formField]</code> on the input (invalid and touched/dirty).
     </li>
     <li>
         Use <code>md3-supporting-text</code> to display helper or error text below the field.

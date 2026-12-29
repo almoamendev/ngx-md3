@@ -1,13 +1,23 @@
 import { booleanAttribute, Component, computed, effect, ElementRef, input } from '@angular/core';
+import { circularWavePath } from './wave';
 
 @Component({
     selector: 'md3-circular-progress-indicator',
     imports: [],
     templateUrl: './circular-progress-indicator.html',
     styleUrl: './circular-progress-indicator.scss',
+    host: {
+        role: 'progressbar',
+        'aria-valuemin': '0',
+        'aria-valuemax': '100',
+        '[attr.aria-valuenow]': 'indeterminate() ? null : progressValue()',
+    },
 })
 export class CircularProgressIndicator {
     public indeterminate = input<boolean, unknown>(false, {
+        transform: booleanAttribute
+    });
+    public wavy = input<boolean, unknown>(false, {
         transform: booleanAttribute
     });
     public thickness = input<4 | 8>(4);
@@ -27,6 +37,15 @@ export class CircularProgressIndicator {
         return progress;
     });
 
+
+    /** dp */
+    protected size = computed(() => (this.wavy() ? 44 : 36) + this.thickness());
+
+    /** The wave flattens near the start and the end of determinate progress. */
+    protected wave = computed(() => {
+        const flat = !this.indeterminate() && (this.progressValue() <= 10 || this.progressValue() >= 95);
+        return circularWavePath(flat ? 0 : 1.6);
+    });
 
     constructor(private el: ElementRef) {
         effect((onCleanup) => {

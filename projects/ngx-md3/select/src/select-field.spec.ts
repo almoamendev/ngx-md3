@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { disabled, form, FormField, required } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 
 import { SelectField } from './select-field';
@@ -15,52 +15,40 @@ function people(): SelectOption[] {
 }
 
 @Component({
-    imports: [SelectField, ReactiveFormsModule],
-    template: `<md3-select-field [options]="options" [formControl]="control"></md3-select-field>`,
+    imports: [SelectField, FormField],
+    template: `<md3-select-field [options]="options" [formField]="field"></md3-select-field>`,
 })
-class FormControlHost {
+class FieldHost {
     options = people();
-    control = new FormControl<string | null>('alan');
-}
-
-@Component({
-    imports: [SelectField, ReactiveFormsModule],
-    template: `
-        <form [formGroup]="form">
-            <md3-select-field [options]="options" formControlName="person"></md3-select-field>
-        </form>
-    `,
-})
-class FormControlNameHost {
-    options = people();
-    form = new FormGroup({
-        person: new FormControl<string | null>('grace', Validators.required),
+    disabled = signal(false);
+    model = signal<string | null>('alan');
+    field = form(this.model, (path) => {
+        required(path);
+        disabled(path, () => this.disabled());
     });
-
-    get control(): FormControl<string | null> {
-        return this.form.controls.person;
-    }
 }
 
 @Component({
-    imports: [SelectField, ReactiveFormsModule],
-    template: `<md3-select-field [options]="options" multiple [formControl]="control"></md3-select-field>`,
+    imports: [SelectField, FormField],
+    template: `<md3-select-field [options]="options" multiple [formField]="field"></md3-select-field>`,
 })
 class MultipleHost {
     options = people();
-    control = new FormControl<string[] | null>(['ada', 'grace']);
+    model = signal<string[]>(['ada', 'grace']);
+    field = form(this.model);
 }
 
 @Component({
-    imports: [SelectField, ReactiveFormsModule],
+    imports: [SelectField, FormField],
     template: `
         <md3-select-field [options]="options" multiple [display-with]="format"
-            [formControl]="control"></md3-select-field>
+            [formField]="field"></md3-select-field>
     `,
 })
 class DisplayWithHost {
     options = people();
-    control = new FormControl<string[] | null>(['ada', 'grace']);
+    model = signal<string[]>(['ada', 'grace']);
+    field = form(this.model);
 
     format = (selected: SelectOption[]): string =>
         selected[0].label + (selected.length > 1 ? ` (+${selected.length - 1})` : '');
@@ -68,11 +56,11 @@ class DisplayWithHost {
 
 @Component({
     imports: [SelectField],
-    template: `<md3-select-field [options]="options" [control]="control"></md3-select-field>`,
+    template: `<md3-select-field [options]="options" [(value)]="selected"></md3-select-field>`,
 })
-class ControlInputHost {
+class ValueBindingHost {
     options = people();
-    control = new FormControl<string | null>('ada');
+    selected = signal<string | null>('ada');
 }
 
 @Component({
@@ -102,11 +90,10 @@ describe('SelectField', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
-                FormControlHost,
-                FormControlNameHost,
+                FieldHost,
                 MultipleHost,
                 DisplayWithHost,
-                ControlInputHost,
+                ValueBindingHost,
                 SearchableHost,
                 StandaloneHost,
             ],
@@ -120,50 +107,43 @@ describe('SelectField', () => {
         expect(getSelectField(fixture)).toBeTruthy();
     });
 
-    it('should seed the selection from SelectOption.selected without a control', () => {
+    it('should seed the selection from SelectOption.selected without a bound value', () => {
         const fixture = TestBed.createComponent(StandaloneHost);
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('Alan');
     });
 
-    it('should display the initial value of a [formControl]', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+    it('should display the initial value of a [formField]', () => {
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('Alan');
         expect(getSelectField(fixture).selectedOptions().map(o => o.value)).toEqual(['alan']);
     });
 
-    it('should display the initial value of a formControlName', () => {
-        const fixture = TestBed.createComponent(FormControlNameHost);
+    it('should follow later model changes', () => {
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
-        expect(getInput(fixture).value).toBe('Grace');
-    });
-
-    it('should follow later control value changes', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
-        fixture.detectChanges();
-
-        fixture.componentInstance.control.setValue('grace');
+        fixture.componentInstance.model.set('grace');
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('Grace');
 
-        fixture.componentInstance.control.setValue(null);
+        fixture.componentInstance.model.set(null);
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('');
     });
 
-    it('should let the control override SelectOption.selected', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+    it('should let the model override SelectOption.selected', () => {
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.componentInstance.options = [
             { value: 'ada', label: 'Ada', selected: true },
             { value: 'alan', label: 'Alan' },
         ];
-        fixture.componentInstance.control.setValue('alan');
+        fixture.componentInstance.model.set('alan');
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('Alan');
@@ -193,45 +173,45 @@ describe('SelectField', () => {
             calls++;
             return format(selected);
         };
-        fixture.componentInstance.control.setValue([]);
+        fixture.componentInstance.model.set([]);
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('');
         expect(calls).toBe(0);
     });
 
-    it('should keep a single selection when the control holds an array', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+    it('should keep a single selection when the model holds an array', () => {
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
-        fixture.componentInstance.control.setValue(['alan', 'grace'] as unknown as string);
+        fixture.componentInstance.model.set(['alan', 'grace'] as unknown as string);
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('Alan');
     });
 
-    it('should disable the field when the control is disabled', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+    it('should disable the field when the form field is disabled', () => {
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
-        fixture.componentInstance.control.disable();
+        fixture.componentInstance.disabled.set(true);
         fixture.detectChanges();
 
-        expect(getSelectField(fixture).isDisabled()).toBeTrue();
+        expect(getSelectField(fixture).disabled()).toBeTrue();
         expect(getInput(fixture).disabled).toBeTrue();
 
-        fixture.componentInstance.control.enable();
+        fixture.componentInstance.disabled.set(false);
         fixture.detectChanges();
 
-        expect(getSelectField(fixture).isDisabled()).toBeFalse();
+        expect(getSelectField(fixture).disabled()).toBeFalse();
         expect(getInput(fixture).disabled).toBeFalse();
     });
 
     it('should not open the menu while disabled', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
-        fixture.componentInstance.control.disable();
+        fixture.componentInstance.disabled.set(true);
         fixture.detectChanges();
 
         getSelectField(fixture).openMenu();
@@ -240,14 +220,14 @@ describe('SelectField', () => {
         expect(document.querySelector('md3-select-options')).toBeNull();
     });
 
-    it('should forward the control error state to the field', () => {
-        const fixture = TestBed.createComponent(FormControlNameHost);
-        fixture.componentInstance.control.setValue(null);
+    it('should forward the form field error state to the field', () => {
+        const fixture = TestBed.createComponent(FieldHost);
+        fixture.componentInstance.model.set(null);
         fixture.detectChanges();
 
         expect(getSupportingText(fixture).classList).not.toContain('md3-has-error');
 
-        fixture.componentInstance.control.markAsTouched();
+        fixture.componentInstance.field().markAsTouched();
         fixture.detectChanges();
 
         expect(getSupportingText(fixture).classList).toContain('md3-has-error');
@@ -332,7 +312,7 @@ describe('SelectField', () => {
     });
 
     it('should close the menu after an option is selected in single selection mode', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
         const field = getSelectField(fixture);
@@ -342,12 +322,12 @@ describe('SelectField', () => {
         menuItems()[2].click();
         fixture.detectChanges();
 
-        expect(fixture.componentInstance.control.value).toBe('grace');
+        expect(fixture.componentInstance.model()).toBe('grace');
         expect(field['isMenuOpen']()).toBeFalse();
     });
 
     it('should close the menu when the selected option is clicked again in single selection mode', () => {
-        const fixture = TestBed.createComponent(FormControlHost);
+        const fixture = TestBed.createComponent(FieldHost);
         fixture.detectChanges();
 
         const field = getSelectField(fixture);
@@ -357,7 +337,7 @@ describe('SelectField', () => {
         menuItems()[1].click();
         fixture.detectChanges();
 
-        expect(fixture.componentInstance.control.value).toBe('alan');
+        expect(fixture.componentInstance.model()).toBe('alan');
         expect(getInput(fixture).value).toBe('Alan');
         expect(field['isMenuOpen']()).toBeFalse();
     });
@@ -373,20 +353,41 @@ describe('SelectField', () => {
         menuItems()[1].click();
         fixture.detectChanges();
 
-        expect(fixture.componentInstance.control.value).toEqual(['ada', 'alan', 'grace']);
+        expect(fixture.componentInstance.model()).toEqual(['ada', 'alan', 'grace']);
         expect(field['isMenuOpen']()).toBeTrue();
     });
 
-    it('should support a control passed through [control]', () => {
-        const fixture = TestBed.createComponent(ControlInputHost);
+    it('should sync a [(value)] binding both ways', () => {
+        const fixture = TestBed.createComponent(ValueBindingHost);
         fixture.detectChanges();
 
         expect(getInput(fixture).value).toBe('Ada');
 
-        fixture.componentInstance.control.setValue('grace');
+        fixture.componentInstance.selected.set('grace');
+        fixture.detectChanges();
+        expect(getInput(fixture).value).toBe('Grace');
+
+        getSelectField(fixture).openMenu();
+        fixture.detectChanges();
+        menuItems()[1].click();
         fixture.detectChanges();
 
-        expect(getInput(fixture).value).toBe('Grace');
+        expect(fixture.componentInstance.selected()).toBe('alan');
+    });
+
+    it('should mark the form field touched and dirty when a selection is made', async () => {
+        const fixture = TestBed.createComponent(FieldHost);
+        await fixture.whenStable();
+
+        getSelectField(fixture).openMenu();
+        await fixture.whenStable();
+        menuItems()[2].click();
+        await fixture.whenStable();
+        // The menu reports closing once its exit animation is done.
+        await new Promise((resolve) => setTimeout(resolve, 600));
+
+        expect(fixture.componentInstance.field().dirty()).toBeTrue();
+        expect(fixture.componentInstance.field().touched()).toBeTrue();
     });
 });
 

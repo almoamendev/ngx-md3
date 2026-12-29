@@ -1,4 +1,4 @@
-<md3-text-field [label]="label()" [field-type]="fieldType()" [control]="formControl()">
+<md3-text-field [label]="label()" [field-type]="fieldType()" [error]="showError()">
     <!-- <md3-icon md3-icon-element="leading">search</md3-icon> -->
     @if (hasLeadingIcon()) {
         <div md3-icon-element="leading">
@@ -6,11 +6,11 @@
         </div>
     }
 
-    <input md3-input-element type="text" [readonly]="!searchable()" [disabled]="isDisabled()" (click)="openMenu()"
+    <input md3-input-element type="text" [readonly]="!searchable()" [disabled]="disabled()" (click)="openMenu()"
         (focus)="onSearchFocus()" (blur)="onSearchBlur()" (input)="onSearchInput($event)"
         class="md3-select-input" [value]="displayText()">
 
-    <button md3-icon-button button-type="standard" [disabled]="isDisabled()" (click)="toggleMenu()" class="md3-select-arrow">
+    <button md3-icon-button button-type="standard" [disabled]="disabled()" (click)="toggleMenu()" class="md3-select-arrow">
         @if (hasArrowIcon()) {
             <ng-content select="[md3-icon-element=arrow]"></ng-content>
         } @else {

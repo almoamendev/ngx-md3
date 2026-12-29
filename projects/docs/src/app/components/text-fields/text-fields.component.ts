@@ -1,10 +1,11 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, SupportingText, TextField, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { TextFieldConfig } from './text-field-config/text-field-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-text-fields',
     imports: [
@@ -25,6 +26,8 @@ import { TextFieldConfig } from './text-field-config/text-field-config';
 })
 export class TextFieldsComponent implements OnDestroy {
     private configSheet: SideSheetRef<TextFieldConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public fieldType = signal<'filled' | 'outlined'>('filled');
@@ -55,9 +58,6 @@ public fieldType = input<'filled' | 'outlined'>('filled', {
 });
 public inputCounter = input<boolean | number>(false, {
     alias: 'input-counter',
-});
-public control = input<AbstractControl | undefined>(undefined, {
-    alias: 'control',
 });`;
 
     public apiUsage: string = `<!-- Component usage -->
@@ -103,20 +103,17 @@ public control = input<AbstractControl | undefined>(undefined, {
     <textarea md3-input-element></textarea>
 </md3-text-field>
 
-<!-- error state: set aria-invalid on the input, or let a bound form control report it -->
+<!-- error state: set aria-invalid on the input, or let a bound form field report it -->
 <md3-text-field label="Text field">
     <input md3-input-element type="text" aria-invalid="true">
     <div md3-supporting-text>Error message</div>
 </md3-text-field>
 
-<!-- using a form control -->
-<md3-text-field label="Text field" [control]="textControl">
-    <input md3-input-element type="text">
-</md3-text-field>
-
-<!-- using a form control name directive -->
+<!-- using a signal form field:
+     protected model = signal({ name: '' });
+     protected profile = form(this.model, (path) => required(path.name)); -->
 <md3-text-field label="Text field">
-    <input md3-input-element type="text" formControlName="textControlName">
+    <input md3-input-element type="text" [formField]="profile.name">
 </md3-text-field>`;
 
     constructor(
@@ -142,6 +139,7 @@ public control = input<AbstractControl | undefined>(undefined, {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -152,44 +150,29 @@ public control = input<AbstractControl | undefined>(undefined, {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.fieldType.setValue(this.fieldType());
-        this.configSheet?.componentInstance?.fieldType.registerOnChange(() => {
-            this.fieldType.set(this.configSheet?.componentInstance?.fieldType.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.leadingIcon.setValue(this.leadingIcon());
-        this.configSheet?.componentInstance?.leadingIcon.registerOnChange(() => {
-            this.leadingIcon.set(this.configSheet?.componentInstance?.leadingIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.trailingIcon.setValue(this.trailingIcon());
-        this.configSheet?.componentInstance?.trailingIcon.registerOnChange(() => {
-            this.trailingIcon.set(this.configSheet?.componentInstance?.trailingIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.supportingText.setValue(this.supportingText());
-        this.configSheet?.componentInstance?.supportingText.registerOnChange(() => {
-            this.supportingText.set(this.configSheet?.componentInstance?.supportingText.value);
-        });
-
-        this.configSheet?.componentInstance?.counter.setValue(this.counter());
-        this.configSheet?.componentInstance?.counter.registerOnChange(() => {
-            this.counter.set(this.configSheet?.componentInstance?.counter.value);
-        });
-
-        this.configSheet?.componentInstance?.textarea.setValue(this.textarea());
-        this.configSheet?.componentInstance?.textarea.registerOnChange(() => {
-            this.textarea.set(this.configSheet?.componentInstance?.textarea.value);
-        });
-
-        this.configSheet?.componentInstance?.disabled.setValue(this.disabled());
-        this.configSheet?.componentInstance?.disabled.registerOnChange(() => {
-            this.disabled.set(this.configSheet?.componentInstance?.disabled.value);
-        });
-
-        this.configSheet?.componentInstance?.error.setValue(this.error());
-        this.configSheet?.componentInstance?.error.registerOnChange(() => {
-            this.error.set(this.configSheet?.componentInstance?.error.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            fieldType: this.fieldType(),
+            leadingIcon: this.leadingIcon(),
+            trailingIcon: this.trailingIcon(),
+            supportingText: this.supportingText(),
+            counter: this.counter(),
+            textarea: this.textarea(),
+            disabled: this.disabled(),
+            error: this.error(),
+        }, (value) => {
+            this.fieldType.set(value.fieldType);
+            this.leadingIcon.set(value.leadingIcon);
+            this.trailingIcon.set(value.trailingIcon);
+            this.supportingText.set(value.supportingText);
+            this.counter.set(value.counter);
+            this.textarea.set(value.textarea);
+            this.disabled.set(value.disabled);
+            this.error.set(value.error);
+        }, this.injector);
     }
 }

@@ -1,9 +1,10 @@
-import { Component, effect, OnDestroy, signal } from '@angular/core';
+import { Component, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, Switch, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { SwitchConfig } from './switch-config/switch-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-switches',
     imports: [
@@ -22,6 +23,8 @@ import { SwitchConfig } from './switch-config/switch-config';
 })
 export class SwitchesComponent implements OnDestroy {
     private configSheet: SideSheetRef<SwitchConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public disableStateLayer = signal<boolean>(false);
@@ -38,11 +41,7 @@ import {
     MaterialIcon, // optional
 } from '@almoamendev/ngx-md3';`;
 
-    public apiData: string = `// Inputs
-public control = input<AbstractControl | undefined>(undefined, {
-    alias: 'control',
-});
-public disableStateLayer = input<boolean, unknown>(false, {
+    public apiData: string = `// Inputspublic disableStateLayer = input<boolean, unknown>(false, {
     alias: 'disable-state-layer',
     transform: booleanAttribute
 });`;
@@ -78,14 +77,11 @@ public disableStateLayer = input<boolean, unknown>(false, {
     <your-custom-icon-element md3-icon-element="selected"></your-custom-icon-element> <!-- optional -->
 </md3-switch>
 
-<!-- switch input using form control -->
-<md3-switch [disable-state-layer]="false" [control]="switchControl">
-    <input type="checkbox" md3-input-element>
-</md3-switch>
-
-<!-- switch input using form control name directive -->
+<!-- switch bound to a signal form field:
+     protected model = signal({ notifications: false });
+     protected settings = form(this.model); -->
 <md3-switch [disable-state-layer]="false">
-    <input type="checkbox" md3-input-element formControlName="switchControlName">
+    <input type="checkbox" md3-input-element [formField]="settings.notifications">
 </md3-switch>`;
     
     constructor(
@@ -93,14 +89,13 @@ public disableStateLayer = input<boolean, unknown>(false, {
     ) {
         effect(() => {
             if (this.singleIcon()) {
-                this.configSheet?.componentInstance?.unselectedIcon.setValue(false);
-                this.configSheet?.componentInstance?.selectedIcon.setValue(false);
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, unselectedIcon: false, selectedIcon: false }));
             }
         });
 
         effect(() => {
             if (this.unselectedIcon() || this.selectedIcon()) {
-                this.configSheet?.componentInstance?.singleIcon.setValue(false);
+                this.configSheet?.componentInstance?.model.update((model) => ({ ...model, singleIcon: false }));
             }
         });
     }
@@ -124,6 +119,7 @@ public disableStateLayer = input<boolean, unknown>(false, {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -134,29 +130,23 @@ public disableStateLayer = input<boolean, unknown>(false, {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.disableStateLayer.setValue(this.disableStateLayer());
-        this.configSheet?.componentInstance?.disableStateLayer.registerOnChange(() => {
-            this.disableStateLayer.set(this.configSheet?.componentInstance?.disableStateLayer.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.disable.setValue(this.disable());
-        this.configSheet?.componentInstance?.disable.registerOnChange(() => {
-            this.disable.set(this.configSheet?.componentInstance?.disable.value);
-        });
-
-        this.configSheet?.componentInstance?.singleIcon.setValue(this.singleIcon());
-        this.configSheet?.componentInstance?.singleIcon.registerOnChange(() => {
-            this.singleIcon.set(this.configSheet?.componentInstance?.singleIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.unselectedIcon.setValue(this.unselectedIcon());
-        this.configSheet?.componentInstance?.unselectedIcon.registerOnChange(() => {
-            this.unselectedIcon.set(this.configSheet?.componentInstance?.unselectedIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.selectedIcon.setValue(this.selectedIcon());
-        this.configSheet?.componentInstance?.selectedIcon.registerOnChange(() => {
-            this.selectedIcon.set(this.configSheet?.componentInstance?.selectedIcon.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            disableStateLayer: this.disableStateLayer(),
+            disable: this.disable(),
+            singleIcon: this.singleIcon(),
+            unselectedIcon: this.unselectedIcon(),
+            selectedIcon: this.selectedIcon(),
+        }, (value) => {
+            this.disableStateLayer.set(value.disableStateLayer);
+            this.disable.set(value.disable);
+            this.singleIcon.set(value.singleIcon);
+            this.unselectedIcon.set(value.unselectedIcon);
+            this.selectedIcon.set(value.selectedIcon);
+        }, this.injector);
     }
 }

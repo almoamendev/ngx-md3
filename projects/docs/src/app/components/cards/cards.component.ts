@@ -1,9 +1,10 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { Card, CardType, IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from "@almoamendev/ngx-md3";
 import { CardConfig } from './card-config/card-config';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-cards',
     imports: [
@@ -21,6 +22,8 @@ import { Shiki } from '../shiki/shiki';
 })
 export class CardsComponent implements OnDestroy {
     private configSheet: SideSheetRef<CardConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public cardType = signal<CardType>('elevated');
@@ -84,6 +87,7 @@ type CardType = 'elevated' | 'filled' | 'outlined';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -94,14 +98,17 @@ type CardType = 'elevated' | 'filled' | 'outlined';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.cardType.setValue(this.cardType());
-        this.configSheet?.componentInstance?.cardType.registerOnChange(() => {
-            this.cardType.set(this.configSheet?.componentInstance?.cardType.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.interactive.setValue(this.interactive());
-        this.configSheet?.componentInstance?.interactive.registerOnChange(() => {
-            this.interactive.set(this.configSheet?.componentInstance?.interactive.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            cardType: this.cardType(),
+            interactive: this.interactive(),
+        }, (value) => {
+            this.cardType.set(value.cardType);
+            this.interactive.set(value.interactive);
+        }, this.injector);
     }
 }

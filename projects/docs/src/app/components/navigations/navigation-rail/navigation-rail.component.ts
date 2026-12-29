@@ -1,10 +1,11 @@
-import { Component, effect, OnDestroy, signal } from '@angular/core';
+import { Component, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Badge, Divider, FloatingActionButton, IconButton, IconElement, MaterialIcon, NavigationGroup, NavigationItem, NavigationRail, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { NavRailConfig } from './nav-rail-config/nav-rail-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-navigation-rail',
     imports: [
@@ -28,6 +29,8 @@ import { NavRailConfig } from './nav-rail-config/nav-rail-config';
 })
 export class NavigationRailComponent implements OnDestroy {
     private configSheet: SideSheetRef<NavRailConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public activeItem = signal<string>('home');
@@ -160,15 +163,7 @@ type MenuAlignment = 'start' | 'center' | 'end';`;
     ) {
         effect(() => {
             const isExpanded = this.expanded();
-            this.configSheet?.componentInstance?.expanded.setValue(isExpanded ? true : false);
-        });
-
-        effect(() => {
-            if (this.collapsedLayout() == 'hidden') {
-                this.configSheet?.componentInstance?.containerStyle.disable();
-            } else {
-                this.configSheet?.componentInstance?.containerStyle.enable();
-            }
+            this.configSheet?.componentInstance?.model.update((model) => ({ ...model, expanded: isExpanded }));
         });
     }
 
@@ -190,6 +185,7 @@ type MenuAlignment = 'start' | 'center' | 'end';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -200,54 +196,33 @@ type MenuAlignment = 'start' | 'center' | 'end';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.expanded.setValue(this.expanded());
-        this.configSheet?.componentInstance?.expanded.registerOnChange(() => {
-            this.expanded.set(this.configSheet?.componentInstance?.expanded.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.hideMenuButton.setValue(this.hideMenuButton());
-        this.configSheet?.componentInstance?.hideMenuButton.registerOnChange(() => {
-            this.hideMenuButton.set(this.configSheet?.componentInstance?.hideMenuButton.value);
-        });
-
-        this.configSheet?.componentInstance?.fullWidthIndicator.setValue(this.fullWidthIndicator());
-        this.configSheet?.componentInstance?.fullWidthIndicator.registerOnChange(() => {
-            this.fullWidthIndicator.set(this.configSheet?.componentInstance?.fullWidthIndicator.value);
-        });
-
-        this.configSheet?.componentInstance?.showFab.setValue(this.showFab());
-        this.configSheet?.componentInstance?.showFab.registerOnChange(() => {
-            this.showFab.set(this.configSheet?.componentInstance?.showFab.value);
-        });
-
-        this.configSheet?.componentInstance?.menuAlignment.setValue(this.menuAlignment());
-        this.configSheet?.componentInstance?.menuAlignment.registerOnChange(() => {
-            this.menuAlignment.set(this.configSheet?.componentInstance?.menuAlignment.value);
-        });
-
-        this.configSheet?.componentInstance?.badge.setValue(this.badge());
-        this.configSheet?.componentInstance?.badge.registerOnChange(() => {
-            this.badge.set(this.configSheet?.componentInstance?.badge.value);
-        });
-
-        this.configSheet?.componentInstance?.containerStyle.setValue(this.containerStyle());
-        this.configSheet?.componentInstance?.containerStyle.registerOnChange(() => {
-            this.containerStyle.set(this.configSheet?.componentInstance?.containerStyle.value);
-        });
-
-        this.configSheet?.componentInstance?.collapsedLayout.setValue(this.collapsedLayout());
-        this.configSheet?.componentInstance?.collapsedLayout.registerOnChange(() => {
-            this.collapsedLayout.set(this.configSheet?.componentInstance?.collapsedLayout.value);
-        });
-
-        this.configSheet?.componentInstance?.expandedLayout.setValue(this.expandedLayout());
-        this.configSheet?.componentInstance?.expandedLayout.registerOnChange(() => {
-            this.expandedLayout.set(this.configSheet?.componentInstance?.expandedLayout.value);
-        });
-
-        this.configSheet?.componentInstance?.collapseMode.setValue(this.collapseMode());
-        this.configSheet?.componentInstance?.collapseMode.registerOnChange(() => {
-            this.collapseMode.set(this.configSheet?.componentInstance?.collapseMode.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            expanded: this.expanded(),
+            hideMenuButton: this.hideMenuButton(),
+            fullWidthIndicator: this.fullWidthIndicator(),
+            showFab: this.showFab(),
+            menuAlignment: this.menuAlignment(),
+            badge: this.badge(),
+            containerStyle: this.containerStyle(),
+            collapsedLayout: this.collapsedLayout(),
+            expandedLayout: this.expandedLayout(),
+            collapseMode: this.collapseMode(),
+        }, (value) => {
+            this.expanded.set(value.expanded);
+            this.hideMenuButton.set(value.hideMenuButton);
+            this.fullWidthIndicator.set(value.fullWidthIndicator);
+            this.showFab.set(value.showFab);
+            this.menuAlignment.set(value.menuAlignment);
+            this.badge.set(value.badge);
+            this.containerStyle.set(value.containerStyle);
+            this.collapsedLayout.set(value.collapsedLayout);
+            this.expandedLayout.set(value.expandedLayout);
+            this.collapseMode.set(value.collapseMode);
+        }, this.injector);
     }
 }

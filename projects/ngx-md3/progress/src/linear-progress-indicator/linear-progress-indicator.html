@@ -1,8 +1,22 @@
-<div class="md3-linear-indicator" [class.md3-thickness-8dp]="thickness() == 8" [class.md3-indeterminate]="indeterminate()" [style.--progress]="progressValue() + '%'">
+<div class="md3-linear-indicator" [class.md3-thickness-8dp]="thickness() == 8" [class.md3-indeterminate]="indeterminate()" [class.md3-wavy]="wavy()" [class.md3-wave-flat]="!indeterminate() && flat()" [class.md3-empty]="!indeterminate() && progressValue() == 0" [style.--progress]="progressValue() + '%'">
     <div class="md3-track"></div>
     <div class="md3-active-indicator"></div>
     @if (indeterminate()) {
-        <div class="md3-track-secondary"></div>
+        <div class="md3-track-middle"></div>
         <div class="md3-active-indicator-secondary"></div>
+        <div class="md3-track-trailing"></div>
+    } @else {
+        <div class="md3-stop-indicator"></div>
+    }
+    @if (wavy()) {
+        <svg class="md3-wave" aria-hidden="true">
+            @if (indeterminate()) {
+                <path class="md3-wave-line-1" [attr.d]="indeterminateWave"></path>
+                <path class="md3-wave-line-2" [attr.d]="indeterminateWave"></path>
+            } @else {
+                <!-- `d` as a style too, so that browsers with CSS `d` animate the flattening. -->
+                <path class="md3-wave-line" [attr.d]="determinateWave()" [style.d]="'path(&quot;' + determinateWave() + '&quot;)'"></path>
+            }
+        </svg>
     }
 </div>

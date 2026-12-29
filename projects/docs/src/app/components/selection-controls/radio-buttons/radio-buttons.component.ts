@@ -1,9 +1,10 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { RadioConfig } from './radio-config/radio-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-radio-buttons',
     imports: [
@@ -22,6 +23,8 @@ import { RadioConfig } from './radio-config/radio-config';
 })
 export class RadioButtonsComponent implements OnDestroy {
     private configSheet: SideSheetRef<RadioConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public disableStateLayer = signal<boolean>(false);
@@ -34,11 +37,7 @@ import {
     InputElement,
 } from '@almoamendev/ngx-md3';`;
 
-    public apiData: string = `// Inputs
-public control = input<AbstractControl | undefined>(undefined, {
-    alias: 'control',
-});
-public disableStateLayer = input<boolean, unknown>(false, {
+    public apiData: string = `// Inputspublic disableStateLayer = input<boolean, unknown>(false, {
     alias: 'disable-state-layer',
     transform: booleanAttribute
 });`;
@@ -50,14 +49,11 @@ public disableStateLayer = input<boolean, unknown>(false, {
     <input type="radio" md3-input-element>
 </md3-radio-button>
 
-<!-- radio button input using form control -->
-<md3-radio-button [disable-state-layer]="false" [control]="radioControl">
-    <input type="radio" md3-input-element>
-</md3-radio-button>
-
-<!-- radio button input using form control name directive -->
+<!-- radio input bound to a signal form field:
+     protected model = signal({ contact: 'email' });
+     protected settings = form(this.model); -->
 <md3-radio-button [disable-state-layer]="false">
-    <input type="radio" md3-input-element formControlName="radioControlName">
+    <input type="radio" value="email" md3-input-element [formField]="settings.contact">
 </md3-radio-button>`;
     
     constructor(
@@ -84,6 +80,7 @@ public disableStateLayer = input<boolean, unknown>(false, {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -94,20 +91,20 @@ public disableStateLayer = input<boolean, unknown>(false, {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.disableStateLayer.setValue(this.disableStateLayer());
-        this.configSheet?.componentInstance?.disableStateLayer.registerOnChange(() => {
-            this.disableStateLayer.set(this.configSheet?.componentInstance?.disableStateLayer.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.disable.setValue(this.disable());
-        this.configSheet?.componentInstance?.disable.registerOnChange(() => {
-            this.disable.set(this.configSheet?.componentInstance?.disable.value);
-        });
-        
-        this.configSheet?.componentInstance?.setError.setValue(this.setError());
-        this.configSheet?.componentInstance?.setError.registerOnChange(() => {
-            this.setError.set(this.configSheet?.componentInstance?.setError.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            disableStateLayer: this.disableStateLayer(),
+            disable: this.disable(),
+            setError: this.setError(),
+        }, (value) => {
+            this.disableStateLayer.set(value.disableStateLayer);
+            this.disable.set(value.disable);
+            this.setError.set(value.setError);
+        }, this.injector);
     }
 }
 

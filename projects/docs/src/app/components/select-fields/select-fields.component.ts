@@ -1,10 +1,11 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconButton, IconElement, MaterialIcon, SelectField, SelectOption, SheetsService, SideSheetRef, SupportingText, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
 import { SelectFieldConfig } from './select-field-config/select-field-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-select-fields',
     imports: [
@@ -24,6 +25,8 @@ import { SelectFieldConfig } from './select-field-config/select-field-config';
 })
 export class SelectFieldsComponent implements OnDestroy {
     private configSheet: SideSheetRef<SelectFieldConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public fieldType = signal<'filled' | 'outlined'>('filled');
@@ -111,9 +114,11 @@ public menuColors = input<'standard' | 'vibrant'>('standard', {
 public scrollStrategy = input<MenuScrollStrategy>(undefined, {
     alias: 'menu-scroll-strategy',
 });
-public control = input<AbstractControl | undefined>(undefined, {
-    alias: 'control',
-});`;
+public value = model<T>(); // bound by [formField] or [(value)]
+public readonly = input<boolean, unknown>(false, {
+    transform: booleanAttribute,
+});
+public touch = output<void>();`;
 
     public apiUsage: string = `<!-- Component usage -->
 
@@ -159,18 +164,13 @@ public control = input<AbstractControl | undefined>(undefined, {
 <!-- disabled field, outside of a form -->
 <md3-select-field label="State" disabled [options]="states"></md3-select-field>
 
-<!-- using a form control -->
-<md3-select-field label="State" [options]="states" [formControl]="stateControl">
+<!-- bound to a signal form field -->
+<md3-select-field label="State" [options]="states" [formField]="addressForm.state">
     <div md3-supporting-text>Select a state</div>
 </md3-select-field>
 
-<!-- using the control input -->
-<md3-select-field label="State" [options]="states" [control]="stateControl"></md3-select-field>
-
-<!-- using a form control name directive -->
-<form [formGroup]="addressForm">
-    <md3-select-field label="State" [options]="states" formControlName="state"></md3-select-field>
-</form>`;
+<!-- or bound to a plain signal, without a form -->
+<md3-select-field label="State" [options]="states" [(value)]="selectedState"></md3-select-field>`;
 
     public apiExample: string = `// Component code
 
@@ -188,15 +188,14 @@ public countFormat = (selected: SelectOption[]): string =>
 public summaryFormat = (selected: SelectOption[]): string =>
     selected.length == 1 ? selected[0].label : \`\${selected.length} selected\`;
 
-// single selection: 'ak' | 'al' | 'az' | null
-public stateControl = new FormControl<string | null>('ak', Validators.required);
+// single selection: 'ak' | 'al' | 'az' | '', multiple selection: an array of option values
+public addressModel = signal({ state: 'ak', visited: ['ak', 'az'] });
 
-// multiple selection: an array of option values
-public statesControl = new FormControl<string[]>(['ak', 'az']);
+public addressForm = form(this.addressModel, (path) => {
+    required(path.state);
+});
 
-public addressForm = new FormGroup({
-    state: this.stateControl,
-});`;
+public selectedState = signal<string | null>(null);`;
 
     constructor(
         private sheetsService: SheetsService,
@@ -221,6 +220,7 @@ public addressForm = new FormGroup({
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -231,46 +231,33 @@ public addressForm = new FormGroup({
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.fieldType.setValue(this.fieldType());
-        this.configSheet?.componentInstance?.fieldType.registerOnChange(() => {
-            this.fieldType.set(this.configSheet?.componentInstance?.fieldType.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.menuColors.setValue(this.menuColors());
-        this.configSheet?.componentInstance?.menuColors.registerOnChange(() => {
-            this.menuColors.set(this.configSheet?.componentInstance?.menuColors.value);
-        });
-
-        this.configSheet?.componentInstance?.multiple.setValue(this.multiple());
-        this.configSheet?.componentInstance?.multiple.registerOnChange(() => {
-            this.multiple.set(this.configSheet?.componentInstance?.multiple.value);
-            this.options.set(this.createOptions());
-        });
-
-        this.configSheet?.componentInstance?.displayFormat.setValue(this.displayFormat());
-        this.configSheet?.componentInstance?.displayFormat.registerOnChange(() => {
-            this.displayFormat.set(this.configSheet?.componentInstance?.displayFormat.value);
-        });
-
-        this.configSheet?.componentInstance?.searchable.setValue(this.searchable());
-        this.configSheet?.componentInstance?.searchable.registerOnChange(() => {
-            this.searchable.set(this.configSheet?.componentInstance?.searchable.value);
-        });
-
-        this.configSheet?.componentInstance?.leadingIcon.setValue(this.leadingIcon());
-        this.configSheet?.componentInstance?.leadingIcon.registerOnChange(() => {
-            this.leadingIcon.set(this.configSheet?.componentInstance?.leadingIcon.value);
-        });
-
-        this.configSheet?.componentInstance?.supportingText.setValue(this.supportingText());
-        this.configSheet?.componentInstance?.supportingText.registerOnChange(() => {
-            this.supportingText.set(this.configSheet?.componentInstance?.supportingText.value);
-        });
-
-        this.configSheet?.componentInstance?.disabled.setValue(this.disabled());
-        this.configSheet?.componentInstance?.disabled.registerOnChange(() => {
-            this.disabled.set(this.configSheet?.componentInstance?.disabled.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            fieldType: this.fieldType(),
+            menuColors: this.menuColors(),
+            multiple: this.multiple(),
+            displayFormat: this.displayFormat(),
+            searchable: this.searchable(),
+            leadingIcon: this.leadingIcon(),
+            supportingText: this.supportingText(),
+            disabled: this.disabled(),
+        }, (value) => {
+            this.fieldType.set(value.fieldType);
+            this.menuColors.set(value.menuColors);
+            if (this.multiple() !== value.multiple) {
+                this.multiple.set(value.multiple);
+                this.options.set(this.createOptions());
+            }
+            this.displayFormat.set(value.displayFormat);
+            this.searchable.set(value.searchable);
+            this.leadingIcon.set(value.leadingIcon);
+            this.supportingText.set(value.supportingText);
+            this.disabled.set(value.disabled);
+        }, this.injector);
     }
 
     private createOptions(): SelectOption[] {

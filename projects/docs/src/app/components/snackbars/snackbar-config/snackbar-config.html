@@ -8,20 +8,20 @@
     <div class="controls-list">
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Show close icon</div>
-            <md3-switch disable-state-layer [control]="showCloseIcon">
-                <input type="checkbox" md3-input-element name="show-close-icon">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.showCloseIcon">
             </md3-switch>
         </label>
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Stacked action</div>
-            <md3-switch disable-state-layer [control]="stackedAction">
-                <input type="checkbox" md3-input-element name="stacked-action">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.stackedAction">
             </md3-switch>
         </label>
         <label md3-state-component tabindex="0">
             <div md3-type-label size="large">Replace current</div>
-            <md3-switch disable-state-layer [control]="replaceCurrent">
-                <input type="checkbox" md3-input-element name="replace-current">
+            <md3-switch disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.replaceCurrent">
             </md3-switch>
         </label>
     </div>
@@ -29,14 +29,14 @@
     <div md3-type-body size="large">Duration</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="duration">
-                <input type="radio" md3-input-element name="snackbar-duration" value="4000">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="4000" [formField]="fields.duration">
             </md3-radio-button>
             <div md3-type-label size="large">4 seconds</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="duration">
-                <input type="radio" md3-input-element name="snackbar-duration" value="0">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="0" [formField]="fields.duration">
             </md3-radio-button>
             <div md3-type-label size="large">Until dismissed</div>
         </label>
@@ -45,14 +45,14 @@
     <div md3-type-body size="large">Politeness</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="politeness">
-                <input type="radio" md3-input-element name="snackbar-politeness" value="polite">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="polite" [formField]="fields.politeness">
             </md3-radio-button>
             <div md3-type-label size="large">Polite</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="politeness">
-                <input type="radio" md3-input-element name="snackbar-politeness" value="assertive">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="assertive" [formField]="fields.politeness">
             </md3-radio-button>
             <div md3-type-label size="large">Assertive</div>
         </label>
@@ -61,20 +61,20 @@
     <div md3-type-body size="large">Color mode</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="scheme">
-                <input type="radio" md3-input-element name="snackbar-scheme" value="inherit">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="inherit" [formField]="fields.scheme">
             </md3-radio-button>
             <div md3-type-label size="large">Inherit</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="scheme">
-                <input type="radio" md3-input-element name="snackbar-scheme" value="light">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="light" [formField]="fields.scheme">
             </md3-radio-button>
             <div md3-type-label size="large">Light</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="scheme">
-                <input type="radio" md3-input-element name="snackbar-scheme" value="dark">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="dark" [formField]="fields.scheme">
             </md3-radio-button>
             <div md3-type-label size="large">Dark</div>
         </label>
@@ -83,20 +83,20 @@
     <div md3-type-body size="large">Position</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="position">
-                <input type="radio" md3-input-element name="snackbar-position" value="start">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="start" [formField]="fields.position">
             </md3-radio-button>
             <div md3-type-label size="large">Start</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="position">
-                <input type="radio" md3-input-element name="snackbar-position" value="center">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="center" [formField]="fields.position">
             </md3-radio-button>
             <div md3-type-label size="large">Center</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="position">
-                <input type="radio" md3-input-element name="snackbar-position" value="end">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="end" [formField]="fields.position">
             </md3-radio-button>
             <div md3-type-label size="large">End</div>
         </label>
@@ -105,14 +105,14 @@
     <div md3-type-body size="large">Direction</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="direction">
-                <input type="radio" md3-input-element name="snackbar-dir" value="ltr">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="ltr" [formField]="fields.direction">
             </md3-radio-button>
             <div md3-type-label size="large">LTR</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="direction">
-                <input type="radio" md3-input-element name="snackbar-dir" value="rtl">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="rtl" [formField]="fields.direction">
             </md3-radio-button>
             <div md3-type-label size="large">RTL</div>
         </label>
@@ -121,14 +121,14 @@
     <div md3-type-body size="large">Bottom offset</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="bottomOffset">
-                <input type="radio" md3-input-element name="snackbar-bottom-offset" value="0">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="0" [formField]="fields.bottomOffset">
             </md3-radio-button>
             <div md3-type-label size="large">None</div>
         </label>
         <label md3-state-component tabindex="0">
-            <md3-radio-button disable-state-layer [control]="bottomOffset">
-                <input type="radio" md3-input-element name="snackbar-bottom-offset" value="96">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="96" [formField]="fields.bottomOffset">
             </md3-radio-button>
             <div md3-type-label size="large">Above a FAB (96px)</div>
         </label>

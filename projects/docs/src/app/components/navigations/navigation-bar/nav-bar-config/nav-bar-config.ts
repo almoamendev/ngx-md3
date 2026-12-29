@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-nav-bar-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -21,7 +22,10 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
     styleUrl: './nav-bar-config.scss',
 })
 export class NavBarConfig {
-    public badge: FormControl = new FormControl<'none' | 'dot' | 'count'>('none');
+    public readonly model = signal({
+        badge: 'none' as 'none' | 'dot' | 'count',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<NavBarConfig>

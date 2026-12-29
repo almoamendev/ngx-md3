@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-dialog-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,11 +23,14 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
     styleUrl: './dialog-config.scss',
 })
 export class DialogConfig {
-    public showIcon: FormControl = new FormControl<boolean>(true);
-    public closeEvents: FormControl = new FormControl<boolean>(true);
-    public darkMode: FormControl = new FormControl<boolean>(true);
-    public direction: FormControl = new FormControl<'ltr' | 'rtl'>('ltr');
-    public previousDialog: FormControl = new FormControl<'close' | 'hide'>('close');
+    public readonly model = signal({
+        showIcon: true,
+        closeEvents: true,
+        darkMode: true,
+        direction: 'ltr' as 'ltr' | 'rtl',
+        previousDialog: 'close' as 'close' | 'hide',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<DialogConfig>

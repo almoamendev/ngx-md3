@@ -1,7 +1,9 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal, computed } from '@angular/core';
+import { FormField, form, max, min } from '@angular/forms/signals';
 import {
     CarouselAlignment,
+    CarouselLayout,
+    Checkbox,
     IconButton,
     IconElement,
     InputElement,
@@ -20,6 +22,7 @@ import {
 @Component({
     selector: 'app-carousel-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -27,6 +30,7 @@ import {
         MaterialIcon,
         IconElement,
         RadioButton,
+        Checkbox,
         Slider,
         InputElement,
         StateComponent,
@@ -37,11 +41,26 @@ import {
     styleUrl: './carousel-config.scss',
 })
 export class CarouselConfig {
-    public alignment: FormControl = new FormControl<CarouselAlignment>('start');
-    public itemSize: FormControl = new FormControl<number>(200);
-    public gap: FormControl = new FormControl<number>(8);
-    public itemCount: FormControl = new FormControl<number>(10);
-    public aspectRatio: FormControl = new FormControl<string>('16/9');
+    public readonly model = signal({
+        layout: 'multi-browse' as CarouselLayout,
+        multiAspect: false,
+        alignment: 'start' as CarouselAlignment,
+        itemSize: 200,
+        gap: 8,
+        itemCount: 10,
+        aspectRatio: '16/9',
+    });
+    public readonly fields = form(this.model, (path) => {
+        min(path.itemSize, 96);
+        max(path.itemSize, 384);
+        min(path.gap, 0);
+        max(path.gap, 32);
+        min(path.itemCount, 1);
+        max(path.itemCount, 16);
+    });
+    protected itemSizeValue = computed(() => this.model().itemSize);
+    protected gapValue = computed(() => this.model().gap);
+    protected itemCountValue = computed(() => this.model().itemCount);
 
     constructor(
         private sideSheetRef: SideSheetRef<CarouselConfig>

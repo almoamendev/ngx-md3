@@ -1,4 +1,6 @@
-import { Component, effect, ElementRef, signal } from '@angular/core';
+import { booleanAttribute, Component, effect, ElementRef, input, signal } from '@angular/core';
+import { StateComponent } from '@almoamendev/ngx-md3/core';
+import { parseCarouselAspectRatio } from '../carousel-aspect-ratio';
 import { CarouselItemGeometry } from '../interfaces/carousel-keyline.interface';
 import { CarouselItemSize } from '../types/carousel-item-size.type';
 
@@ -15,15 +17,36 @@ import { CarouselItemSize } from '../types/carousel-item-size.type';
  * either declaratively or from a stylesheet.
  */
 @Component({
-    selector: 'md3-carousel-item',
+    selector: 'md3-carousel-item, a[md3-carousel-item]',
     templateUrl: './carousel-item.html',
     styleUrl: './carousel-item.scss',
+    hostDirectives: [StateComponent],
     host: {
-        'role': 'group',
-        'aria-roledescription': 'slide',
+        '[attr.role]': 'isLink ? null : "group"',
+        '[attr.aria-roledescription]': 'isLink ? null : "slide"',
+        '[attr.tabindex]': 'disabled() ? -1 : 0',
+        '[attr.aria-disabled]': 'disabled() || null',
+        '[class.disabled]': 'disabled()',
+        '(keydown)': 'onKeydown($event)',
     },
 })
 export class CarouselItem {
+    /** Accessible name, announced ahead of the item's position ("Sunset, 2 of 8"). */
+    public readonly label = input<string>('');
+
+    public readonly disabled = input<boolean, unknown>(false, {
+        transform: booleanAttribute,
+    });
+
+    /**
+     * Width-to-height ratio of this item in the `uncontained` layout, held between 9:16 and
+     * 16:9. Giving items different ratios produces the multi-aspect ratio layout.
+     */
+    public readonly aspectRatio = input<number | undefined, unknown>(undefined, {
+        alias: 'aspect-ratio',
+        transform: parseCarouselAspectRatio,
+    });
+
     /** 0 while the item is fully unmasked, approaching 1 as it crops away. */
     public readonly maskRatio = signal<number>(0);
 
@@ -40,7 +63,11 @@ export class CarouselItem {
      */
     public readonly size = signal<CarouselItemSize>('large');
 
+    protected readonly isLink: boolean;
+
     constructor(private el: ElementRef<HTMLElement>) {
+        this.isLink = el.nativeElement.tagName === 'A';
+
         effect((onCleanup) => {
             const size = 'md3-' + this.size();
             this.element.classList.add(size);
@@ -55,6 +82,19 @@ export class CarouselItem {
         return this.el.nativeElement;
     }
 
+    /** Space and Enter activate a focused item, the same as clicking it. */
+    protected onKeydown(event: KeyboardEvent): void {
+        if (event.target !== this.element || this.disabled()) {
+            return;
+        }
+
+        // Links already click themselves on Enter.
+        if (event.key === ' ' || (event.key === 'Enter' && !this.isLink)) {
+            event.preventDefault();
+            this.element.click();
+        }
+    }
+
     /**
      * Applies a resolved placement.
      *
@@ -64,32 +104,40 @@ export class CarouselItem {
     public applyGeometry(geometry: CarouselItemGeometry, itemSize: number): void {
         const style = this.element.style;
 
-        if (!geometry.isVisible) {
-            this.element.setAttribute('hidden', '');
-            return;
-        }
-
-        this.element.removeAttribute('hidden');
+        this.element.classList.remove('md3-flow-item', 'md3-full-screen-item');
+        this.element.classList.toggle('md3-offscreen', !geometry.isVisible);
         style.setProperty('--md3-carousel-item-size', `${geometry.maskedSize}px`);
         style.setProperty('--md3-carousel-item-full-size', `${itemSize}px`);
         style.setProperty('--md3-carousel-item-offset', `${geometry.offset}px`);
         style.setProperty('--md3-carousel-item-mask-ratio', `${geometry.maskRatio}`);
 
-        if (this.maskedSize() !== geometry.maskedSize) {
-            this.maskedSize.set(geometry.maskedSize);
-        }
+        this.update(geometry.maskedSize, geometry.maskRatio, geometry.size, geometry.isFocal);
+    }
 
-        if (this.maskRatio() !== geometry.maskRatio) {
-            this.maskRatio.set(geometry.maskRatio);
-        }
+    /** Lays the item out at a fixed size; `basis` is ignored for full-screen items. */
+    public applyFlow(basis: number, snap: string, fullScreen: boolean): void {
+        const style = this.element.style;
 
-        if (this.size() !== geometry.size) {
-            this.size.set(geometry.size);
-        }
+        this.element.classList.remove('md3-offscreen');
+        this.element.classList.add('md3-flow-item');
+        this.element.classList.toggle('md3-full-screen-item', fullScreen);
+        style.setProperty('--md3-carousel-item-basis', `${basis}px`);
+        style.setProperty('--md3-carousel-item-snap', snap);
+    }
 
-        if (this.isFocal() !== geometry.isFocal) {
-            this.isFocal.set(geometry.isFocal);
-            this.element.classList.toggle('md3-focal', geometry.isFocal);
-        }
+    /** Position of the item relative to the centre of the carousel, from -1 to 1. */
+    public applyParallax(value: number): void {
+        this.element.style.setProperty(
+            '--md3-carousel-item-parallax',
+            `${Math.min(Math.max(value, -1), 1)}`,
+        );
+    }
+
+    public update(maskedSize: number, maskRatio: number, size: CarouselItemSize, isFocal: boolean): void {
+        this.maskedSize.set(maskedSize);
+        this.maskRatio.set(maskRatio);
+        this.size.set(size);
+        this.isFocal.set(isFocal);
+        this.element.classList.toggle('md3-focal', isFocal);
     }
 }

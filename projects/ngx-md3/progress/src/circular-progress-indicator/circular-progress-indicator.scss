@@ -1,12 +1,12 @@
 :host {
     --indicator-color: rgb(var(--md-scheme-primary));
-    --track-color: rgb(var(--md-scheme-primary-container));
+    --track-color: rgb(var(--md-scheme-secondary-container));
     
     display: inline-flex;
 
     &.md3-color-primary {
         --indicator-color: rgb(var(--md-scheme-primary));
-        --track-color: rgb(var(--md-scheme-primary-container));
+        --track-color: rgb(var(--md-scheme-secondary-container));
     }
 
     &.md3-color-secondary {
@@ -21,19 +21,19 @@
     
     .md3-indicator-container {
         font-size: calc(var(--md3-scale, 1) * 0.25rem);
-        --gap: 7;
         --progress: 0;
+        /* 4dp gap + one stroke width (for the two round caps), as a percentage of the
+           circumference. The radius is 18dp at both thicknesses: (4 + 4) / (2π × 18) × 100. */
+        --gap: 7.0736;
+        --stroke: 4; /* in view box units, i.e. dp */
     
         &.md3-thickness-8dp {
             font-size: calc(var(--md3-scale, 1) * 0.5rem);
-            --gap: 10;
+            --gap: 10.6103; /* (4 + 8) / (2π × 18) × 100 */
+            --stroke: 8;
         }
     
         --size: calc(var(--md3-scale, 1) * 2.25rem + 1em);
-        --stroke: 1em;
-        --center: calc(var(--size) / 2);
-        --radius: calc(var(--size) / 2 - var(--stroke) / 2);
-        --track-arc: calc(100 - var(--progress));
     
         display: inline-block;
         width: var(--size);
@@ -51,42 +51,55 @@
             fill: none;
             stroke-width: var(--stroke);
             stroke-linecap: round;
-            cx: var(--center);
-            cy: var(--center);
-            r: var(--radius);
-            transform-origin: center;
+            transform-origin: 0 0; /* the circle's centre */
             transform: rotate(-90deg); /* start at top */
-            transition: stroke-dasharray var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing),
-                stroke-dashoffset var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
+            transition: stroke-dasharray var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing),
+                stroke-dashoffset var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing),
+                stroke-opacity var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
         }
         
         .md3-track {
-            --track-length: calc(var(--track-arc) - var(--gap) * 2);
-        
             stroke: var(--track-color);
-            stroke-dasharray: var(--track-length) calc(100 - var(--track-length));
-            stroke-dashoffset: calc(var(--track-arc) - var(--gap));
         }
         
         .md3-active-indicator {
             stroke: var(--indicator-color);
-            stroke-dasharray: var(--progress) calc(100 - var(--progress));
+        }
+
+        /* Firefox rejects a calc() that resolves to a bare number in stroke-dasharray and
+           stroke-dashoffset, so these are multiplied by 1px (one view box unit). */
+        &:not(.md3-indeterminate) {
+            .md3-track {
+                /* No gap at 0% (full ring); `--progress * 1000` is an "is above zero" switch. */
+                --track-gap: min(var(--progress) * 1000, var(--gap));
+                --track-length: max(0, 100 - var(--progress) - var(--track-gap) * 2);
+
+                stroke-dasharray: calc(var(--track-length) * 1px) calc((100 - var(--track-length)) * 1px);
+                stroke-dashoffset: calc((0 - var(--progress) - var(--track-gap)) * 1px);
+                /* A zero length dash still paints its round caps, so hide it. */
+                stroke-opacity: min(1, var(--track-length) * 1000);
+            }
+
+            .md3-active-indicator {
+                stroke-dasharray: calc(var(--progress) * 1px) calc((100 - var(--progress)) * 1px);
+                stroke-opacity: min(1, var(--progress) * 1000);
+            }
         }
     
         &.md3-indeterminate {
             animation: container-rotate calc(var(--md-motion-standard-slow-effects-duration) * 5) linear infinite;
             
             .md3-circlar-indicator {
-                animation: indicator-track-rotate calc(var(--md-motion-standard-slow-effects-duration) * 8) var(--md-motion-standard-slow-effects-easing) infinite;
+                animation: indicator-track-rotate calc(var(--md-motion-standard-slow-effects-duration) * 9.6) var(--md-motion-standard-slow-effects-easing) infinite;
     
                 .md3-track {
                     stroke-dashoffset: 92;
-                    animation: track-fill calc(var(--md-motion-standard-slow-effects-duration) * 8) var(--md-motion-standard-slow-effects-easing) infinite;
+                    animation: track-fill calc(var(--md-motion-standard-slow-effects-duration) * 9.6) var(--md-motion-standard-slow-effects-easing) infinite;
                 }
                 
                 .md3-active-indicator {
                     stroke-dashoffset: 0;
-                    animation: indicator-fill calc(var(--md-motion-standard-slow-effects-duration) * 8) var(--md-motion-standard-slow-effects-easing) infinite;
+                    animation: indicator-fill calc(var(--md-motion-standard-slow-effects-duration) * 9.6) var(--md-motion-standard-slow-effects-easing) infinite;
                 }
             }
     
@@ -94,11 +107,84 @@
                 .md3-circlar-indicator {
                     .md3-track {
                         stroke-dashoffset: 90;
-                        animation: track-fill-8dp calc(var(--md-motion-standard-slow-effects-duration) * 8) var(--md-motion-standard-slow-effects-easing) infinite;
+                        animation: track-fill-8dp calc(var(--md-motion-standard-slow-effects-duration) * 9.6) var(--md-motion-standard-slow-effects-easing) infinite;
                     }
                 }
             }
         }
+
+        /*
+         * Wavy shape. The ring turns by one wave (40deg) a second, and the dash offset moves back
+         * along the path by the same amount, so the arc's ends stay put while the wave travels.
+         */
+        &.md3-wavy {
+            /* (4 + 4) / (2π × 20.4) × 100 */
+            --gap: 6.2413;
+            --size: calc(var(--md3-scale, 1) * 2.75rem + 1em);
+
+            &.md3-thickness-8dp {
+                --gap: 9.362; /* (4 + 8) / (2π × 20.4) × 100 */
+            }
+
+            .md3-active-indicator {
+                transform: rotate(calc(-90deg + var(--md3-circular-wave) * 40deg));
+                animation: md3-circular-wave 1s linear infinite;
+            }
+
+            &:not(.md3-indeterminate) .md3-active-indicator {
+                /* The wave starts 11.111% of a turn early. */
+                stroke-dasharray: calc(var(--progress) * 1px) 200px;
+                stroke-dashoffset: calc((var(--md3-circular-wave) - 1) * 11.111px);
+                transition:
+                    d 500ms cubic-bezier(0.2, 0, 0, 1),
+                    stroke-dasharray var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing),
+                    stroke-opacity var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
+            }
+
+            &.md3-indeterminate .md3-circlar-indicator .md3-active-indicator {
+                stroke-dashoffset: calc((var(--md3-circular-wave) - 1) * 11.111px);
+                animation:
+                    wavy-indicator-fill calc(var(--md-motion-standard-slow-effects-duration) * 9.6) var(--md-motion-standard-slow-effects-easing) infinite,
+                    md3-circular-wave 1s linear infinite;
+            }
+        }
+    }
+}
+
+/* Registered so that the browser can interpolate it. */
+@property --md3-circular-wave {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@keyframes md3-circular-wave {
+    from {
+        --md3-circular-wave: 0;
+    }
+    to {
+        --md3-circular-wave: 1;
+    }
+}
+
+/* `indicator-fill`, with a gap longer than the wavy path so that the dash never repeats. */
+@keyframes wavy-indicator-fill {
+    0% {
+        stroke-dasharray: 0 200;
+    }
+    25% {
+        stroke-dasharray: 50 200;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    50% {
+        stroke-dasharray: 0 200;
+    }
+    75% {
+        stroke-dasharray: 50 200;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    100% {
+        stroke-dasharray: 0 200;
     }
 }
 
@@ -108,18 +194,25 @@
     }
 }
 
+/*
+ * The indeterminate keyframes below share their stops: the arc grows from 0-25% and 50-75%,
+ * and shrinks in between. While it shrinks the ring turns by the same 180deg on the same curve,
+ * so the leading end keeps a steady pace.
+ */
 @keyframes indicator-track-rotate {
     0% {
         transform: rotate(0deg);
     }
-    30% {
+    25% {
         transform: rotate(0deg);
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     50% {
         transform: rotate(180deg);
     }
-    80% {
+    75% {
         transform: rotate(180deg);
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     100% {
         transform: rotate(360deg);
@@ -131,17 +224,19 @@
         stroke-dasharray: 84 16;
         stroke-dashoffset: 92;
     }
-    30% {
+    25% {
         stroke-dasharray: 34 66;
         stroke-dashoffset: 42;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     50% {
-        stroke-dasharray: 84 24;
-        stroke-dashoffset: 100;
+        stroke-dasharray: 84 16;
+        stroke-dashoffset: 92;
     }
-    80% {
+    75% {
         stroke-dasharray: 34 66;
         stroke-dashoffset: 42;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     100% {
         stroke-dasharray: 84 16;
@@ -154,17 +249,19 @@
         stroke-dasharray: 80 20;
         stroke-dashoffset: 90;
     }
-    30% {
+    25% {
         stroke-dasharray: 30 70;
         stroke-dashoffset: 40;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     50% {
         stroke-dasharray: 80 20;
         stroke-dashoffset: 90;
     }
-    80% {
+    75% {
         stroke-dasharray: 30 70;
         stroke-dashoffset: 40;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     100% {
         stroke-dasharray: 80 20;
@@ -176,14 +273,16 @@
     0% {
         stroke-dasharray: 0 100;
     }
-    30% {
+    25% {
         stroke-dasharray: 50 50;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     50% {
         stroke-dasharray: 0 100;
     }
-    80% {
+    75% {
         stroke-dasharray: 50 50;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
     100% {
         stroke-dasharray: 0 100;

@@ -1,9 +1,10 @@
-import { Component, effect, OnDestroy, signal } from '@angular/core';
+import { Component, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { CircularProgressIndicator, IconButton, IconElement, LinearProgressIndicator, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from "@almoamendev/ngx-md3";
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { ProgressConfig } from './progress-config/progress-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-progress-indicators',
     imports: [
@@ -22,9 +23,12 @@ import { ProgressConfig } from './progress-config/progress-config';
 })
 export class ProgressIndicatorsComponent implements OnDestroy {
     private configSheet: SideSheetRef<ProgressConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public indeterminate = signal<boolean>(false);
+    public wavy = signal<boolean>(false);
     public thickness = signal<4 | 8>(4);
     public progress = signal<number>(0);
     public color = signal<'primary' | 'secondary' | 'tertiary'>('primary');
@@ -39,6 +43,9 @@ import {
 public indeterminate = input<boolean, unknown>(false, {
     transform: booleanAttribute
 });
+public wavy = input<boolean, unknown>(false, {
+    transform: booleanAttribute
+});
 public thickness = input<4 | 8>(4);
 public progress = input<number>(0);
 public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
@@ -46,21 +53,14 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
     public apiUsage: string = `<!-- Component usage -->
 
 <!-- circular progress indicator -->
-<md3-circular-progress-indicator [indeterminate]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-circular-progress-indicator>
+<md3-circular-progress-indicator [indeterminate]="false" [wavy]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-circular-progress-indicator>
 
 <!-- linear progress indicator -->
-<md3-linear-progress-indicator [indeterminate]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-linear-progress-indicator>`;
+<md3-linear-progress-indicator [indeterminate]="false" [wavy]="false" [thickness]="4" [progress]="0" [color]="'primary'"></md3-linear-progress-indicator>`;
     
     constructor(
         private sheetsService: SheetsService,
     ) {
-        effect(() => {
-            if (this.indeterminate()) {
-                this.configSheet?.componentInstance?.progress.disable();
-            } else {
-                this.configSheet?.componentInstance?.progress.enable();
-            }
-        });
     }
 
     public openConfig(): void {
@@ -82,6 +82,7 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -92,24 +93,23 @@ public color = input<'primary' | 'secondary' | 'tertiary'>('primary');`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.indeterminate.setValue(this.indeterminate());
-        this.configSheet?.componentInstance?.indeterminate.registerOnChange(() => {
-            this.indeterminate.set(this.configSheet?.componentInstance?.indeterminate.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.thickness.setValue(this.thickness().toString());
-        this.configSheet?.componentInstance?.thickness.registerOnChange(() => {
-            this.thickness.set(Number(this.configSheet?.componentInstance?.thickness.value) as 4 | 8);
-        });
-
-        this.configSheet?.componentInstance?.color.setValue(this.color().toString());
-        this.configSheet?.componentInstance?.color.registerOnChange(() => {
-            this.color.set(this.configSheet?.componentInstance?.color.value);
-        });
-
-        this.configSheet?.componentInstance?.progress.setValue(this.progress());
-        this.configSheet?.componentInstance?.progress.registerOnChange(() => {
-            this.progress.set(this.configSheet?.componentInstance?.progress.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            indeterminate: this.indeterminate(),
+            wavy: this.wavy(),
+            thickness: this.thickness().toString(),
+            color: this.color(),
+            progress: this.progress(),
+        }, (value) => {
+            this.indeterminate.set(value.indeterminate);
+            this.wavy.set(value.wavy);
+            this.thickness.set(Number(value.thickness) as 4 | 8);
+            this.color.set(value.color);
+            this.progress.set(value.progress);
+        }, this.injector);
     }
 }

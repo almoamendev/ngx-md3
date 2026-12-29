@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button, ButtonSize, Divider, IconButton, IconElement, MaterialIcon, MenuService, SheetsService, SideSheetRef, SplitButton, SplitButtonType, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { SmapleMenu } from '../../menus/smaple-menu/smaple-menu';
@@ -6,6 +6,7 @@ import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { SplitButtonConfig } from './split-button-config/split-button-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-split-buttons',
     imports: [
@@ -26,6 +27,8 @@ import { SplitButtonConfig } from './split-button-config/split-button-config';
 })
 export class SplitButtonsComponent implements OnDestroy {
     private configSheet: SideSheetRef<SplitButtonConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public primaryButton = signal<'icon' | 'button'>('icon');
@@ -115,6 +118,7 @@ type SplitButtonType = 'elevated' | 'filled' | 'tonal' | 'outlined';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -125,24 +129,21 @@ type SplitButtonType = 'elevated' | 'filled' | 'tonal' | 'outlined';`;
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.primaryButton.setValue(this.primaryButton());
-        this.configSheet?.componentInstance?.primaryButton.registerOnChange(() => {
-            this.primaryButton.set(this.configSheet?.componentInstance?.primaryButton.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.buttonSize.setValue(this.buttonSize());
-        this.configSheet?.componentInstance?.buttonSize.registerOnChange(() => {
-            this.buttonSize.set(this.configSheet?.componentInstance?.buttonSize.value);
-        });
-
-        this.configSheet?.componentInstance?.buttonType.setValue(this.buttonType());
-        this.configSheet?.componentInstance?.buttonType.registerOnChange(() => {
-            this.buttonType.set(this.configSheet?.componentInstance?.buttonType.value);
-        });
-
-        this.configSheet?.componentInstance?.flipTrailingIcon.setValue(this.flipTrailingIcon());
-        this.configSheet?.componentInstance?.flipTrailingIcon.registerOnChange(() => {
-            this.flipTrailingIcon.set(this.configSheet?.componentInstance?.flipTrailingIcon.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            primaryButton: this.primaryButton(),
+            buttonSize: this.buttonSize(),
+            buttonType: this.buttonType(),
+            flipTrailingIcon: this.flipTrailingIcon(),
+        }, (value) => {
+            this.primaryButton.set(value.primaryButton);
+            this.buttonSize.set(value.buttonSize);
+            this.buttonType.set(value.buttonType);
+            this.flipTrailingIcon.set(value.flipTrailingIcon);
+        }, this.injector);
     }
 }

@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { IconButton, IconElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, InputElement, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-badge-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -21,7 +22,10 @@ import { IconButton, IconElement, MaterialIcon, RadioButton, SideSheetBody, Side
     styleUrl: './badge-config.scss',
 })
 export class BadgeConfig {
-    public badgeType: FormControl = new FormControl<'dot' | 'count' | 'overflow' | 'text'>('dot');
+    public readonly model = signal({
+        badgeType: 'dot' as 'dot' | 'count' | 'overflow' | 'text',
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<BadgeConfig>

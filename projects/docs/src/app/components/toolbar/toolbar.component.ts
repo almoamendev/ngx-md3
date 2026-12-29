@@ -1,10 +1,11 @@
-import { Component, computed, effect, OnDestroy, signal, untracked } from '@angular/core';
+import { Component, computed, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FloatingActionButton, IconButton, IconElement, MaterialIcon, SheetsService, SideSheetRef, Toolbar, ToolbarAlignment, ToolbarColor, ToolbarItem, ToolbarOrientation, ToolbarScrollAction, ToolbarType, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../components/playground/playground';
 import { Shiki } from '../../components/shiki/shiki';
 import { ToolbarConfig, ToolbarOrientationChoice } from './toolbar-config/toolbar-config';
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-toolbar',
     imports: [
@@ -25,6 +26,8 @@ import { ToolbarConfig, ToolbarOrientationChoice } from './toolbar-config/toolba
 })
 export class ToolbarComponent implements OnDestroy {
     private configSheet: SideSheetRef<ToolbarConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public toolbarType = signal<ToolbarType>('floating');
@@ -147,41 +150,7 @@ type ToolbarRegion = 'blockStart' | 'blockEnd' | 'inlineStart' | 'inlineEnd';`;
 
     constructor(
         private sheetsService: SheetsService,
-    ) {
-        effect(() => {
-            this.typeInit();
-        });
-
-        effect(() => {
-            this.orientationInit();
-        });
-    }
-
-    private typeInit() {
-        const type = this.toolbarType();
-        if (type == 'docked') {
-            this.configSheet?.componentInstance?.fabPosition.disable();
-            this.configSheet?.componentInstance?.showFab.disable();
-            this.configSheet?.componentInstance?.persistentItem.disable();
-            this.configSheet?.componentInstance?.disableCollapse.set(true);
-        } else {
-            this.configSheet?.componentInstance?.fabPosition.enable();
-            this.configSheet?.componentInstance?.showFab.enable();
-            this.configSheet?.componentInstance?.persistentItem.enable();
-            this.configSheet?.componentInstance?.disableCollapse.set(false);
-        }
-    }
-
-    private orientationInit() {
-        const orientation = this.orientation();
-        if (orientation == 'vertical') {
-            this.configSheet?.componentInstance?.scrollAction.disable();
-            this.configSheet?.componentInstance?.disableCollapse.set(false);
-        } else {
-            this.configSheet?.componentInstance?.scrollAction.enable();
-            this.configSheet?.componentInstance?.disableCollapse.set(untracked(this.toolbarType) == 'docked');
-        }
-    }
+    ) {    }
 
     public openConfig(): void {
         if (this.configOpen()) {
@@ -201,6 +170,7 @@ type ToolbarRegion = 'blockStart' | 'blockEnd' | 'inlineStart' | 'inlineEnd';`;
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -212,52 +182,28 @@ type ToolbarRegion = 'blockStart' | 'blockEnd' | 'inlineStart' | 'inlineEnd';`;
 
     private registerConfigEvents() {
         const config = this.configSheet?.componentInstance;
-
         if (!config) {
             return;
         }
 
-        config.toolbarType.setValue(this.toolbarType());
-        config.toolbarType.registerOnChange(() => {
-            this.toolbarType.set(config.toolbarType.value);
-        });
-
-        config.toolbarColor.setValue(this.toolbarColor());
-        config.toolbarColor.registerOnChange(() => {
-            this.toolbarColor.set(config.toolbarColor.value);
-        });
-
-        config.orientation.setValue(this.orientation());
-        config.orientation.registerOnChange(() => {
-            this.orientation.set(config.orientation.value);
-        });
-
-        config.alignment.setValue(this.alignment());
-        config.alignment.registerOnChange(() => {
-            this.alignment.set(config.alignment.value);
-        });
-
-        config.scrollAction.setValue(this.scrollAction());
-        config.scrollAction.registerOnChange(() => {
-            this.scrollAction.set(config.scrollAction.value);
-        });
-
-        config.fabPosition.setValue(this.fabPosition());
-        config.fabPosition.registerOnChange(() => {
-            this.fabPosition.set(config.fabPosition.value);
-        });
-
-        config.showFab.setValue(this.showFab());
-        config.showFab.registerOnChange(() => {
-            this.showFab.set(config.showFab.value);
-        });
-
-        config.persistentItem.setValue(this.persistentItem());
-        config.persistentItem.registerOnChange(() => {
-            this.persistentItem.set(config.persistentItem.value);
-        });
-
-        this.typeInit();
-        this.orientationInit();
+        this.configBinding = bindConfig(config.model, {
+            toolbarType: this.toolbarType(),
+            toolbarColor: this.toolbarColor(),
+            orientation: this.orientation(),
+            alignment: this.alignment(),
+            scrollAction: this.scrollAction(),
+            fabPosition: this.fabPosition(),
+            showFab: this.showFab(),
+            persistentItem: this.persistentItem(),
+        }, (value) => {
+            this.toolbarType.set(value.toolbarType);
+            this.toolbarColor.set(value.toolbarColor);
+            this.orientation.set(value.orientation);
+            this.alignment.set(value.alignment);
+            this.scrollAction.set(value.scrollAction);
+            this.fabPosition.set(value.fabPosition);
+            this.showFab.set(value.showFab);
+            this.persistentItem.set(value.persistentItem);
+        }, this.injector);
     }
 }

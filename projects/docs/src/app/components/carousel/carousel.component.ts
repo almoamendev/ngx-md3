@@ -1,9 +1,10 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import {
     Button,
     Carousel,
     CarouselAlignment,
     CarouselItem,
+    CarouselLayout,
     IconButton,
     IconElement,
     MaterialIcon,
@@ -21,7 +22,10 @@ interface DemoSlide {
     id: number;
     label: string;
     gradient: string;
+    ratio: string;
 }
+
+const RATIOS: string[] = ['16/9', '9/16', '1/1', '3/4'];
 
 const PALETTE: string[] = [
     'linear-gradient(135deg, #6750a4, #9a82db)',
@@ -32,6 +36,7 @@ const PALETTE: string[] = [
     'linear-gradient(135deg, #4a4458, #8e879b)',
 ];
 
+import { bindConfig } from '../../shared/bind-config';
 @Component({
     selector: 'app-carousel',
     imports: [
@@ -52,8 +57,13 @@ const PALETTE: string[] = [
 })
 export class CarouselComponent implements OnDestroy {
     private configSheet: SideSheetRef<CarouselConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
+    public layout = signal<CarouselLayout>('multi-browse');
+    public multiAspect = signal<boolean>(false);
+    public showAll = signal<boolean>(false);
     public alignment = signal<CarouselAlignment>('start');
     public itemSize = signal<number>(200);
     public gap = signal<number>(8);
@@ -66,6 +76,7 @@ export class CarouselComponent implements OnDestroy {
             id: index,
             label: `Item ${index + 1}`,
             gradient: PALETTE[index % PALETTE.length],
+            ratio: RATIOS[index % RATIOS.length],
         }));
     });
 
@@ -88,9 +99,12 @@ public alignment = input<CarouselAlignment>('start', {
     alias: 'alignment',
 });
 
-public itemSize = input<number, unknown>(200, {
+public label = input<string>('Carousel', {
+    alias: 'label',
+});
+
+public itemSize = input<number | undefined, unknown>(undefined, {
     alias: 'item-size',
-    transform: numberAttribute,
 });
 
 public smallItemSizeMin = input<number, unknown>(40, {
@@ -103,9 +117,8 @@ public smallItemSizeMax = input<number, unknown>(56, {
     transform: numberAttribute,
 });
 
-public gap = input<number, unknown>(8, {
+public gap = input<number | undefined, unknown>(undefined, {
     alias: 'gap',
-    transform: numberAttribute,
 });
 
 public aspectRatio = input<number | undefined, unknown>(undefined, {
@@ -121,6 +134,8 @@ public readonly lastIndex: Signal<number>;
 public readonly atStart: Signal<boolean>;
 public readonly atEnd: Signal<boolean>;
 public readonly snap: Signal<boolean>;
+public readonly flow: Signal<boolean>;
+public readonly orientation: Signal<CarouselOrientation>;
 public readonly resolvedHeight: Signal<number | undefined>;
 public readonly arrangement: Signal<CarouselArrangement | undefined>;
 
@@ -137,9 +152,9 @@ import {
     CarouselItemSize,
 } from '@almoamendev/ngx-md3';
 
-type CarouselLayout = 'multi-browse';
+type CarouselLayout = 'multi-browse' | 'hero' | 'uncontained' | 'full-screen';
 type CarouselAlignment = 'start' | 'center';
-type CarouselOrientation = 'horizontal';
+type CarouselOrientation = 'horizontal' | 'vertical';
 type CarouselItemSize = 'large' | 'medium' | 'small';`;
 
     public apiUsage: string = `<!-- Component usage -->
@@ -194,6 +209,16 @@ md3-carousel-item {
     }
 </md3-carousel>`;
 
+    public apiLayouts: string = `<md3-carousel carousel-layout="hero" alignment="center">...</md3-carousel>
+
+<!-- Uncontained multi-aspect ratio -->
+<md3-carousel carousel-layout="uncontained">
+    <md3-carousel-item aspect-ratio="16 / 9">...</md3-carousel-item>
+    <md3-carousel-item aspect-ratio="9 / 16">...</md3-carousel-item>
+</md3-carousel>
+
+<md3-carousel carousel-layout="full-screen">...</md3-carousel>`;
+
     public apiHeight: string = `<!-- Items keep their shape as the container resizes -->
 
 <md3-carousel aspect-ratio="16 / 9">...</md3-carousel>
@@ -207,7 +232,7 @@ md3-carousel {
 }
 
 md3-carousel-item {
-    --background-color: rgb(var(--md-scheme-surface-container-high));
+    --background-color: rgb(var(--md-scheme-surface));
     --border-radius: var(--md-border-radius-xlarge);
 }`;
 
@@ -234,6 +259,7 @@ md3-carousel-item {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -250,34 +276,26 @@ md3-carousel-item {
 
     private registerConfigEvents(): void {
         const config = this.configSheet?.componentInstance;
-
         if (!config) {
             return;
         }
 
-        config.alignment.setValue(this.alignment());
-        config.alignment.registerOnChange(() => {
-            this.alignment.set(config.alignment.value);
-        });
-
-        config.itemSize.setValue(this.itemSize());
-        config.itemSize.registerOnChange(() => {
-            this.itemSize.set(Number(config.itemSize.value));
-        });
-
-        config.gap.setValue(this.gap());
-        config.gap.registerOnChange(() => {
-            this.gap.set(Number(config.gap.value));
-        });
-
-        config.itemCount.setValue(this.itemCount());
-        config.itemCount.registerOnChange(() => {
-            this.itemCount.set(Number(config.itemCount.value));
-        });
-
-        config.aspectRatio.setValue(this.aspectRatio());
-        config.aspectRatio.registerOnChange(() => {
-            this.aspectRatio.set(config.aspectRatio.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            layout: this.layout() as CarouselLayout,
+            multiAspect: this.multiAspect(),
+            alignment: this.alignment(),
+            itemSize: this.itemSize(),
+            gap: this.gap(),
+            itemCount: this.itemCount(),
+            aspectRatio: this.aspectRatio(),
+        }, (value) => {
+            this.layout.set(value.layout);
+            this.multiAspect.set(value.multiAspect);
+            this.alignment.set(value.alignment);
+            this.itemSize.set(Number(value.itemSize));
+            this.gap.set(Number(value.gap));
+            this.itemCount.set(Number(value.itemCount));
+            this.aspectRatio.set(value.aspectRatio);
+        }, this.injector);
     }
 }

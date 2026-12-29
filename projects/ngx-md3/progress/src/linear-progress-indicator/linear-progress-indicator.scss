@@ -1,13 +1,13 @@
 :host {
     --indicator-color: rgb(var(--md-scheme-primary));
-    --track-color: rgb(var(--md-scheme-primary-container));
+    --track-color: rgb(var(--md-scheme-secondary-container));
 
     display: block;
     width: 100%;
 
     &.md3-color-primary {
         --indicator-color: rgb(var(--md-scheme-primary));
-        --track-color: rgb(var(--md-scheme-primary-container));
+        --track-color: rgb(var(--md-scheme-secondary-container));
     }
 
     &.md3-color-secondary {
@@ -22,6 +22,12 @@
 
     .md3-linear-indicator {
         --progress: 0%;
+        --gap: calc(var(--md3-scale, 1) * 0.25rem);
+        --stop-size: calc(var(--md3-scale, 1) * 0.25rem);
+        --stop-offset: 0px;
+        /* Nothing at 0%; any progress above it is at least a round dot (1em = thickness).
+           `--progress * 1000` acts as an "is above zero" switch. */
+        --active-size: max(var(--progress), min(var(--progress) * 1000, 1em));
         
         font-size: calc(var(--md3-scale, 1) * 0.25rem);
         position: relative;
@@ -31,6 +37,7 @@
     
         &.md3-thickness-8dp {
             font-size: calc(var(--md3-scale, 1) * 0.5rem);
+            --stop-offset: calc(var(--md3-scale, 1) * 0.125rem);
         }
     
         .md3-track {
@@ -38,10 +45,10 @@
             inset-block: 0;
             inset-inline-end: 0;
             height: 100%;
-            width: calc(100% - var(--progress) - var(--md3-scale, 1) * 0.25rem);
+            width: calc(100% - var(--active-size) - min(var(--progress) * 1000, var(--gap)));
             border-radius: var(--md-border-radius-large);
             background-color: var(--track-color);
-            transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
+            transition: width var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
         }
     
         .md3-active-indicator {
@@ -49,189 +56,278 @@
             inset-block: 0;
             inset-inline-start: 0;
             height: 100%;
-            width: var(--progress);
+            width: var(--active-size);
             border-radius: var(--md-border-radius-large);
             background-color: var(--indicator-color);
-            transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
+            transition: width var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
         }
     
+        .md3-stop-indicator {
+            position: absolute;
+            inset-block-start: calc(50% - var(--stop-size) / 2);
+            inset-inline-end: var(--stop-offset);
+            width: var(--stop-size);
+            height: var(--stop-size);
+            border-radius: 50%;
+            background-color: var(--indicator-color);
+        }
+    
+        /*
+         * Two lines cross the track. Each has a head and a tail, as fractions of the width,
+         * animated below. Everything not covered by a line is track, kept a gap away from it.
+         * `min(<distance from the edge> * 1000px, gap)` drops the gap when a line is at an edge.
+         */
         &.md3-indeterminate {
-            --multiplier: 6;
-    
-            &::before {
-                content: '';
+            animation:
+                md3-linear-head-1 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                md3-linear-tail-1 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                md3-linear-head-2 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                md3-linear-tail-2 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite;
+
+            .md3-track,
+            .md3-active-indicator,
+            .md3-track-middle,
+            .md3-active-indicator-secondary,
+            .md3-track-trailing {
                 position: absolute;
-                display: block;
                 inset-block: 0;
-                inset-inline-start: auto;
-                height: 100%;
-                width: 60%;
-                border-radius: var(--md-border-radius-large);
-                background-color: var(--track-color);
-                transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
-                animation: md3-indeterminate-track-start calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
-            }
-    
-            .md3-track {
-                width: auto;
-                inset-inline-start: auto;
-                inset-inline-end: 0;
-                animation: md3-indeterminate-track-end calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
-            }
-    
-            .md3-track-secondary {
-                position: absolute;
-                display: block;
-                inset-block: 0;
-                inset-inline-start: 0;
-                height: 100%;
                 width: auto;
                 border-radius: var(--md-border-radius-large);
+                transition: none;
+            }
+
+            .md3-track,
+            .md3-track-middle,
+            .md3-track-trailing {
                 background-color: var(--track-color);
-                animation: md3-indeterminate-track-start-short calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier) / 2) infinite;
             }
-    
-            &::after {
-                content: '';
-                position: absolute;
-                display: block;
-                inset-block: 0;
-                height: 100%;
-                width: 0;
-                border-radius: var(--md-border-radius-large);
-                background-color: var(--track-color);
-                transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
-                animation: md3-indeterminate-track-end-short calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier) / 2) infinite;
-            }
-    
-            .md3-active-indicator {
-                width: auto;
-                inset-inline: auto;
-                animation: md3-indeterminate-indicator calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
-            }
-    
+
+            .md3-active-indicator,
             .md3-active-indicator-secondary {
-                position: absolute;
-                display: block;
-                inset-block: 0;
-                height: 100%;
-                width: auto;
-                border-radius: var(--md-border-radius-large);
                 background-color: var(--indicator-color);
-                animation: md3-indeterminate-indicator-short calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--md-motion-standard-slow-effects-duration) * var(--multiplier) / 2) infinite;
+            }
+
+            /* ahead of the first line */
+            .md3-track {
+                inset-inline-start: calc(var(--md3-linear-head-1) * 100% + min(var(--md3-linear-head-1) * 1000px, var(--gap)));
+                inset-inline-end: 0;
+            }
+
+            .md3-active-indicator {
+                inset-inline-start: calc(var(--md3-linear-tail-1) * 100%);
+                inset-inline-end: calc((1 - var(--md3-linear-head-1)) * 100%);
+            }
+
+            /* between the two lines */
+            .md3-track-middle {
+                inset-inline-start: calc(var(--md3-linear-head-2) * 100% + min(var(--md3-linear-head-2) * 1000px, var(--gap)));
+                inset-inline-end: calc((1 - var(--md3-linear-tail-1)) * 100% + min((1 - var(--md3-linear-tail-1)) * 1000px, var(--gap)));
+            }
+
+            .md3-active-indicator-secondary {
+                inset-inline-start: calc(var(--md3-linear-tail-2) * 100%);
+                inset-inline-end: calc((1 - var(--md3-linear-head-2)) * 100%);
+            }
+
+            /* behind the second line */
+            .md3-track-trailing {
+                inset-inline-start: 0;
+                inset-inline-end: calc((1 - var(--md3-linear-tail-2)) * 100% + min((1 - var(--md3-linear-tail-2)) * 1000px, var(--gap)));
+            }
+        }
+
+        /*
+         * Wavy shape. The active lines are SVG strokes along a long wave, so the browser draws
+         * their round ends. A dash picks the visible part, and scrolling the path moves the wave.
+         *
+         * Dash lengths in % are relative to the SVG diagonal / √2, which for a wide and short SVG
+         * is its width / √2: hence the 1.41421. `--wave-ratio` is the wave's length per dp of width.
+         */
+        &.md3-wavy {
+            --thickness: 4;
+            --wavelength: 40;
+            --wave-ratio: 1.0571;
+
+            height: calc(var(--md3-scale, 1) * 0.625rem);
+            border-radius: 0;
+            animation: md3-linear-wave 1s linear infinite;
+
+            &.md3-thickness-8dp {
+                --thickness: 8;
+
+                height: calc(var(--md3-scale, 1) * 0.875rem);
+            }
+
+            &.md3-wave-flat {
+                --wave-ratio: 1;
+            }
+
+            /* The track stays flat, centred on the wave. */
+            > div:not(.md3-stop-indicator) {
+                inset-block: calc(50% - 0.5em);
+                height: 1em;
+            }
+
+            .md3-active-indicator,
+            .md3-active-indicator-secondary {
+                display: none;
+            }
+
+            /* Drawn in dp, then scaled as a whole to follow --md3-scale. */
+            .md3-wave {
+                position: absolute;
+                inset-block-start: 0;
+                left: 0; /* in both directions; mirrored below for RTL */
+                width: calc(100% / var(--md3-scale, 1));
+                height: calc(100% / var(--md3-scale, 1));
+                overflow: hidden;
+                transform: scale(var(--md3-scale, 1));
+                transform-origin: 0 0;
+
+                &:dir(rtl) {
+                    /* The translation is the unscaled width: the width of the indicator. */
+                    transform: translateX(calc(100% * var(--md3-scale, 1)))
+                        scale(calc(var(--md3-scale, 1) * -1), var(--md3-scale, 1));
+                }
+            }
+
+            path {
+                fill: none;
+                stroke: var(--indicator-color);
+                stroke-width: var(--thickness);
+                stroke-linecap: round;
+                translate: calc((var(--md3-linear-wave) - 1) * var(--wavelength) * 1px) 50%;
+            }
+
+            .md3-wave-line {
+                /* The round ends add one thickness to the dash. */
+                stroke-dasharray:
+                    max(0.01px, calc(var(--progress) * 1.41421 * var(--wave-ratio) - var(--thickness) * var(--wave-ratio) * 1px))
+                    100000px;
+                stroke-dashoffset: calc((var(--thickness) / 2 + (1 - var(--md3-linear-wave)) * var(--wavelength)) * var(--wave-ratio) * -1px);
+                transition:
+                    d 500ms cubic-bezier(0.2, 0, 0, 1),
+                    stroke-dasharray var(--md-motion-standard-slow-effects-duration) var(--md-motion-standard-slow-effects-easing);
+            }
+
+            &.md3-wave-flat .md3-wave-line {
+                transition-timing-function: cubic-bezier(0.3, 0, 0.8, 0.15), var(--md-motion-standard-slow-effects-easing);
+            }
+
+            &.md3-empty .md3-wave-line {
+                stroke-opacity: 0;
+            }
+
+            &.md3-indeterminate {
+                animation:
+                    md3-linear-head-1 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                    md3-linear-tail-1 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                    md3-linear-head-2 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                    md3-linear-tail-2 1750ms cubic-bezier(0.3, 0, 0.8, 0.15) infinite,
+                    md3-linear-wave 1s linear infinite;
+            }
+
+            .md3-wave-line-1 {
+                --head: var(--md3-linear-head-1);
+                --tail: var(--md3-linear-tail-1);
+            }
+
+            .md3-wave-line-2 {
+                --head: var(--md3-linear-head-2);
+                --tail: var(--md3-linear-tail-2);
+            }
+
+            .md3-wave-line-1,
+            .md3-wave-line-2 {
+                stroke-dasharray:
+                    max(0.01px, calc((var(--head) - var(--tail)) * 141.421% * var(--wave-ratio) - var(--thickness) * var(--wave-ratio) * 1px))
+                    100000px;
+                stroke-dashoffset: calc(var(--tail) * -141.421% * var(--wave-ratio) - (var(--thickness) / 2 + (1 - var(--md3-linear-wave)) * var(--wavelength)) * var(--wave-ratio) * 1px);
+                stroke-opacity: min(1, (var(--head) - var(--tail)) * 1000);
             }
         }
     }
-    
-    @keyframes md3-indeterminate-track-start {
-        0% {
-            width: 80%;
-            inset-inline-end: calc(135% + var(--md3-scale, 1) * 0.25rem);
-        }
-        50% {
-            width: 70%;
-        }
-        51% {
-            width: 30%;
-        }
-        60% {
-            width: 30%;
-            inset-inline-end: 0;
-        }
-        70% {
-            width: 0%;
-        }
-        100% {
-            width: 0%;
-            inset-inline-end: 0;
-        }
+}
+
+/* Registered so that the browser can interpolate them. */
+@property --md3-linear-head-1 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --md3-linear-tail-1 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --md3-linear-head-2 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --md3-linear-tail-2 {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@keyframes md3-linear-head-1 {
+    0% {
+        --md3-linear-head-1: 0;
     }
-    
-    @keyframes md3-indeterminate-track-end {
-        0% {
-            inset-inline-start: calc(0% + var(--md3-scale, 1) * 0.25rem);
-        }
-        60% {
-            inset-inline-start: calc(190% + var(--md3-scale, 1) * 0.25rem);
-        }
-        100% {
-            inset-inline-start: calc(190% + var(--md3-scale, 1) * 0.25rem);
-        }
+    57.143%,
+    100% {
+        --md3-linear-head-1: 1;
     }
-    
-    @keyframes md3-indeterminate-indicator {
-        0% {
-            inset-inline-start: -35%;
-            inset-inline-end: 100%;
-        }
-        60% {
-            inset-inline-start: calc(100% + var(--md3-scale, 1) * 0.25rem);
-            inset-inline-end: -90%;
-        }
-        100% {
-            inset-inline-start: calc(100% + var(--md3-scale, 1) * 0.25rem);
-            inset-inline-end: -90%;
-        }
+}
+
+@keyframes md3-linear-tail-1 {
+    0%,
+    14.286% {
+        --md3-linear-tail-1: 0;
     }
-    
-    @keyframes md3-indeterminate-track-start-short {
-        0% {
-            opacity: 1;
-            inset-inline-start: 0%;
-            inset-inline-end: calc(300% + var(--md3-scale, 1) * 0.25rem);
-        }
-        50% {
-            inset-inline-start: 0%;
-        }
-        51% {
-            inset-inline-start: 20%;
-        }
-        60% {
-            inset-inline-start: 60%;
-            inset-inline-end: calc(-7% + var(--md3-scale, 1) * 0.25rem);
-        }
-        100% {
-            inset-inline-start: 100%;
-            inset-inline-end: calc(108% + var(--md3-scale, 1) * 0.25rem);
-        }
+    71.429%,
+    100% {
+        --md3-linear-tail-1: 1;
     }
-    
-    @keyframes md3-indeterminate-track-end-short {
-        0% {
-            width: 44%;
-            inset-inline-start: calc(0% + var(--md3-scale, 1) * 0.25rem);
-        }
-        10% {
-            width: 38%;
-        }
-        20% {
-            width: 34%;
-        }
-        30% {
-            width: 28%;
-        }
-        60% {
-            width: 40%;
-            inset-inline-start: calc(108% + var(--md3-scale, 1) * 0.25rem);
-        }
-        100% {
-            width: 0%;
-            inset-inline-start: calc(108% + var(--md3-scale, 1) * 0.25rem);
-        }
+}
+
+@keyframes md3-linear-head-2 {
+    0%,
+    37.143% {
+        --md3-linear-head-2: 0;
     }
-    
-    @keyframes md3-indeterminate-indicator-short {
-        0% {
-            inset-inline-start: -200%;
-            inset-inline-end: 100%;
-        }
-        60% {
-            inset-inline-start: 107%;
-            inset-inline-end: -8%;
-        }
-        100% {
-            inset-inline-start: 107%;
-            inset-inline-end: -8%;
-        }
+    85.714%,
+    100% {
+        --md3-linear-head-2: 1;
+    }
+}
+
+@keyframes md3-linear-tail-2 {
+    0%,
+    51.429% {
+        --md3-linear-tail-2: 0;
+    }
+    100% {
+        --md3-linear-tail-2: 1;
+    }
+}
+
+@property --md3-linear-wave {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+/* One wavelength per second. */
+@keyframes md3-linear-wave {
+    from {
+        --md3-linear-wave: 0;
+    }
+    to {
+        --md3-linear-wave: 1;
     }
 }

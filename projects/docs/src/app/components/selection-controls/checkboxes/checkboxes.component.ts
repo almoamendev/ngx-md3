@@ -1,9 +1,10 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
 import { Checkbox, IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../../playground/playground';
 import { Shiki } from '../../shiki/shiki';
 import { CheckboxConfig } from './checkbox-config/checkbox-config';
 
+import { bindConfig } from '../../../shared/bind-config';
 @Component({
     selector: 'app-checkboxes',
     imports: [
@@ -22,6 +23,8 @@ import { CheckboxConfig } from './checkbox-config/checkbox-config';
 })
 export class CheckboxesComponent implements OnDestroy {
     private configSheet: SideSheetRef<CheckboxConfig> | undefined;
+    private configBinding: EffectRef | undefined;
+    private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
     public disableStateLayer = signal<boolean>(false);
@@ -34,11 +37,7 @@ import {
     InputElement,
 } from '@almoamendev/ngx-md3';`;
 
-    public apiData: string = `// Inputs
-public control = input<AbstractControl | undefined>(undefined, {
-    alias: 'control',
-});
-public disableStateLayer = input<boolean, unknown>(false, {
+    public apiData: string = `// Inputspublic disableStateLayer = input<boolean, unknown>(false, {
     alias: 'disable-state-layer',
     transform: booleanAttribute
 });`;
@@ -50,14 +49,11 @@ public disableStateLayer = input<boolean, unknown>(false, {
     <input type="checkbox" md3-input-element>
 </md3-checkbox>
 
-<!-- checkbox input using form control -->
-<md3-checkbox [disable-state-layer]="false" [control]="checkboxControl">
-    <input type="checkbox" md3-input-element>
-</md3-checkbox>
-
-<!-- checkbox input using form control name directive -->
+<!-- checkbox bound to a signal form field:
+     protected model = signal({ accepted: false });
+     protected settings = form(this.model); -->
 <md3-checkbox [disable-state-layer]="false">
-    <input type="checkbox" md3-input-element formControlName="checkboxControlName">
+    <input type="checkbox" md3-input-element [formField]="settings.accepted">
 </md3-checkbox>`;
     
     constructor(
@@ -84,6 +80,7 @@ public disableStateLayer = input<boolean, unknown>(false, {
         this.registerConfigEvents();
 
         this.configSheet.afterClosed().subscribe((_) => {
+            this.configBinding?.destroy();
             this.configSheet = undefined;
             this.configOpen.set(false);
         });
@@ -94,19 +91,19 @@ public disableStateLayer = input<boolean, unknown>(false, {
     }
 
     private registerConfigEvents() {
-        this.configSheet?.componentInstance?.disableStateLayer.setValue(this.disableStateLayer());
-        this.configSheet?.componentInstance?.disableStateLayer.registerOnChange(() => {
-            this.disableStateLayer.set(this.configSheet?.componentInstance?.disableStateLayer.value);
-        });
+        const config = this.configSheet?.componentInstance;
+        if (!config) {
+            return;
+        }
 
-        this.configSheet?.componentInstance?.disable.setValue(this.disable());
-        this.configSheet?.componentInstance?.disable.registerOnChange(() => {
-            this.disable.set(this.configSheet?.componentInstance?.disable.value);
-        });
-        
-        this.configSheet?.componentInstance?.setError.setValue(this.setError());
-        this.configSheet?.componentInstance?.setError.registerOnChange(() => {
-            this.setError.set(this.configSheet?.componentInstance?.setError.value);
-        });
+        this.configBinding = bindConfig(config.model, {
+            disableStateLayer: this.disableStateLayer(),
+            disable: this.disable(),
+            setError: this.setError(),
+        }, (value) => {
+            this.disableStateLayer.set(value.disableStateLayer);
+            this.disable.set(value.disable);
+            this.setError.set(value.setError);
+        }, this.injector);
     }
 }

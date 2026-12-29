@@ -2,273 +2,314 @@
     --slider-active-track-color: rgb(var(--md-scheme-primary));
     --slider-active-track-on-color: rgb(var(--md-scheme-on-primary));
     --slider-track-color: rgb(var(--md-scheme-secondary-container));
+    --slider-track-on-color: rgb(var(--md-scheme-on-secondary-container));
+    --slider-active-stop-color: rgb(var(--md-scheme-on-primary));
+    --slider-inactive-stop-color: rgb(var(--md-scheme-on-secondary-container));
     --slider-handle-color: rgb(var(--md-scheme-primary));
     --outline-color: rgb(var(--md-scheme-secondary));
     --slider-size: 1em;
-    --border-radius: var(--md-border-radius-small);
+    --slider-handle-length: 2.75em;
+    --slider-corner: 0.5em;
     --slider-progress: 0%;
 
     position: relative;
     display: block;
     width: 100%;
-    font-size: calc(var(--md3-scale, 1) * 1rem);
     min-width: 12.5em;
-    min-height: 2.75em;
-    height: calc(var(--slider-size) + 1.125em);
-    border-radius: var(--border-radius);
+    height: max(3em, var(--slider-handle-length));
+    font-size: calc(var(--md3-scale, 1) * 1rem);
+    cursor: pointer;
+    // Lets a vertical swipe over the slider still scroll the page.
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
 
-    &.md3-x-small {
-        --slider-size: 1em;
-        --border-radius: var(--md-border-radius-small);
-    }
+:host(.md3-small) {
+    --slider-size: 1.5em;
+}
 
-    &.md3-small {
-        --slider-size: 1.5em;
-        --border-radius: var(--md-border-radius-small);
-    }
+:host(.md3-medium) {
+    --slider-size: 2.5em;
+    --slider-handle-length: 3.25em;
+    --slider-corner: 0.75em;
+    --slider-icon-size: 1.5em;
+}
 
-    &.md3-x-small, &.md3-small {
-        .md3-slider-container .md3-slider-track .md3-active-track .md3-track-bar {
-            .md3-icon-container {
-                display: none;
-            }
-        }
-    }
+:host(.md3-large) {
+    --slider-size: 3.5em;
+    --slider-handle-length: 4.25em;
+    --slider-corner: 1em;
+    --slider-icon-size: 1.5em;
+}
 
-    &.md3-medium {
-        --slider-size: 2.5em;
-        --border-radius: var(--md-border-radius-medium);
-    }
+:host(.md3-x-large) {
+    --slider-size: 6em;
+    --slider-handle-length: 6.75em;
+    --slider-corner: 1.75em;
+    --slider-icon-size: 2em;
+}
 
-    &.md3-large {
-        --slider-size: 3.5em;
-        --border-radius: var(--md-border-radius-large);
-    }
+:host(.md3-vertical) {
+    display: inline-block;
+    width: max(3em, var(--slider-handle-length));
+    min-width: 0;
+    height: var(--slider-length, 12.5em);
+    touch-action: pan-x;
+}
 
-    &.md3-medium, &.md3-large {
-        .md3-slider-container .md3-slider-track .md3-active-track .md3-track-bar {
-            .md3-icon-container {
-                --icon-size: 1.5em;
+// The inputs stay focusable and readable by assistive technology; the host takes the pointer.
+::ng-deep md3-slider > .md3-input-element {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+}
 
-                margin-top: -0.75em;
-            }
-        }
-    }
+::ng-deep md3-slider.md3-vertical > .md3-input-element {
+    writing-mode: vertical-lr;
+    direction: rtl;
+}
 
-    &.md3-x-large {
-        --slider-size: 6em;
-        --border-radius: var(--md-border-radius-xlarge);
-        
-        .md3-slider-container .md3-slider-track .md3-active-track .md3-track-bar {
-            .md3-icon-container {
-                --icon-size: 2em;
+.md3-slider-container {
+    position: absolute;
+    inset: 0;
 
-                margin-top: -1em;
-            }
-        }
-    }
-
-    .md3-slider-container {
+    .md3-slider-track {
         position: absolute;
-        inset: 0;
-        pointer-events: none;
+        inset-inline: 0;
+        top: calc(50% - var(--slider-size) / 2);
+        height: var(--slider-size);
+        border-radius: var(--slider-corner);
+        overflow: hidden;
+    }
+
+    .md3-active-track,
+    .md3-inactive-track {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        inset-inline-start: var(--start);
+        width: var(--length);
+        border-radius: 0.125em;
+    }
+
+    .md3-active-track {
+        background-color: var(--slider-active-track-color);
+    }
+
+    .md3-inactive-track {
+        background-color: var(--slider-track-color);
+    }
+
+    .md3-stop {
+        position: absolute;
+        top: calc(50% - 0.125em);
+        inset-inline-start: calc(var(--start) - 0.125em);
+        width: 0.25em;
+        height: 0.25em;
+        border-radius: 50%;
+        background-color: var(--slider-inactive-stop-color);
+
+        &.md3-stop-active {
+            background-color: var(--slider-active-stop-color);
+        }
+    }
+
+    .md3-icon-container {
+        --icon-size: var(--slider-icon-size);
+
+        position: absolute;
+        top: calc(50% - var(--icon-size) / 2);
+        inset-inline-start: var(--start);
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 100%;
-    
-        .md3-slider-track {
-            display: flex;
-            flex: 1 1 100%;
-            position: relative;
-            align-items: center;
-            height: var(--slider-size);
-            border-radius: var(--border-radius);
-            overflow: hidden;
-        
-            .md3-active-track {
-                position: relative;
-                width: var(--slider-progress);
-                overflow: hidden;
-                height: 100%;
-                transition: width var(--md-motion-standard-fast-spatial-duration) var(--md-motion-standard-fast-spatial-easing);
+        width: var(--icon-size);
+        height: var(--icon-size);
+        color: var(--slider-track-on-color);
 
-                .md3-track-bar {
-                    position: relative;
-                    overflow: hidden;
-                    height: 100%;
-                    border-radius: 0.125em;
-                    background-color: var(--slider-active-track-color);
-                    margin-inline-end: 0.5em;
-    
-                    .md3-icon-container {
-                        --icon-size: 1.5em;
-    
-                        position: absolute;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        inset-inline-start: 0.25em;
-                        top: 50%;
-                        font-size: 1em !important;
-                        margin-top: -0.75em;
-                        height: var(--icon-size);
-                        width: var(--icon-size);
-                        color: var(--slider-active-track-on-color);
-    
-                        ::ng-deep [md3-icon-element] {
-                            font-size: var(--icon-size) !important;
-                        }
-                    }
-                }
-            }
-        
-            .md3-inactive-track {
-                position: relative;
-                flex: 1 1 0;
-                overflow: hidden;
-                height: 100%;
-                transition: width var(--md-motion-standard-fast-spatial-duration) var(--md-motion-standard-fast-spatial-easing);
-                
-                .md3-track-bar {
-                    position: relative;
-                    overflow: hidden;
-                    height: 100%;
-                    border-radius: 0.125em;
-                    background-color: var(--slider-track-color);
-                    margin-inline-start: 0.5em;
-                    
-                    &::after {
-                        content: '';
-                        position: absolute;
-                        inset-inline-end: 0.25em;
-                        top: 50%;
-                        margin-top: -0.125em;
-                        display: block;
-                        height: 0.25em;
-                        width: 0.25em;
-                        border-radius: var(--md-border-radius-xsmall);
-                        background-color: var(--slider-active-track-color);
-                    }
-                }
-            }
+        &.md3-icon-active {
+            color: var(--slider-active-track-on-color);
         }
-    
-        .md3-slider-handle {
+
+        &.md3-icon-hidden {
+            display: none;
+        }
+
+        ::ng-deep [md3-icon-element] {
+            font-size: var(--icon-size) !important;
+        }
+    }
+
+    .md3-slider-handle {
+        position: absolute;
+        top: calc(50% - var(--slider-handle-length) / 2);
+        inset-inline-start: calc(var(--start) - 0.5em);
+        width: 1em;
+        height: var(--slider-handle-length);
+
+        &::before {
+            content: '';
             position: absolute;
             top: 0;
             bottom: 0;
-            inset-inline-start: calc(var(--slider-progress) - 0.5em);
-            width: 1em;
-            height: 100%;
-            transition: all var(--md-motion-standard-fast-spatial-duration) var(--md-motion-standard-fast-spatial-easing);
-
-            &::before {
-                content: '';
-                display: block;
-                height: 100%;
-                width: 0.25em;
-                border-radius: 0.125em;
-                margin: auto;
-                background-color: var(--slider-handle-color);
-                transition: width var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing);
-            }
-
-            &::after {
-                content: '';
-                position: absolute;
-                display: block;
-                inset: -0.5625em -0.1875em;
-                border-radius: var(--md-border-radius-large);
-                border: 0.1875em solid var(--outline-color);
-                pointer-events: none;
-                opacity: 0;
-                transition: opacity var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing);
-            }
-        
-            .md3-value-label {
-                position: absolute;
-                inset-inline-start: 50%;
-                bottom: calc(100% + 0.25em);
-                min-width: 3em;
-                height: 2.75em;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                padding: 0 1em;
-                border-radius: 1.375em;
-                color: rgb(var(--md-scheme-inverse-on-surface));
-                background-color: rgb(var(--md-scheme-inverse-surface));
-                transform: translateX(-50%) scale(0);
-                opacity: 0;
-                transition: transform var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing),
-                            opacity var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing);
-
-                .md3-text-body {
-                    font-size: 0.875em;
-                    white-space: nowrap;
-                }
-            }
-        }
-    }
-
-    ::ng-deep .md3-input-element {
-        display: block;
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        padding: 0;
-        opacity: 0;
-        cursor: pointer;
-
-        &:focus,
-        &:active {
-            & ~ .md3-slider-container .md3-slider-handle {
-                .md3-value-label {
-                    opacity: 1 !important;
-                    transform: translateX(-50%) scale(1) !important;
-                }
-            }
-        }
-        
-        &:focus {
-            & ~ .md3-slider-container .md3-slider-handle::before {
-                width: 0.125em;
-            }
-
+            inset-inline-start: calc(50% - var(--handle-width) / 2);
+            width: var(--handle-width);
+            border-radius: 0.125em;
+            background-color: var(--slider-handle-color);
         }
 
-        &:not(:hover):not(:active):focus-visible ~ .md3-slider-container .md3-slider-handle::after {
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -0.3125em 0;
+            border: 0.1875em solid var(--outline-color);
+            border-radius: 999px;
+            opacity: 0;
+        }
+
+        &.md3-focused::after {
             opacity: 1;
         }
 
-        &:disabled {
-            cursor: default;
+        .md3-value-label {
+            position: absolute;
+            z-index: 1;
+            bottom: calc(100% + 0.25em);
+            left: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            min-width: 3em;
+            height: 2.75em;
+            padding: 0 1em;
+            border-radius: 999px;
+            white-space: nowrap;
+            color: rgb(var(--md-scheme-inverse-on-surface));
+            background-color: rgb(var(--md-scheme-inverse-surface));
+            pointer-events: none;
+            transform: translateX(-50%) scale(0);
+            transform-origin: bottom left;
+            opacity: 0;
+            transition:
+                transform var(--md-motion-expressive-fast-spatial-duration) var(--md-motion-expressive-fast-spatial-easing),
+                opacity var(--md-motion-expressive-fast-effects-duration) var(--md-motion-expressive-fast-effects-easing);
+        }
 
-            & ~ .md3-slider-container {
-                --slider-active-track-color: rgb(var(--md-scheme-on-surface));
-                --slider-active-track-on-color: rgb(var(--md-scheme-inverse-on-surface));
-                --slider-track-color: rgb(var(--md-scheme-on-surface));
-                --slider-handle-color: rgb(var(--md-scheme-on-surface));
-                
-                .md3-slider-track {
-                    .md3-active-track {
-                        opacity: 0.38;
-                    }
-
-                    .md3-inactive-track {
-                        opacity: 0.12;
-                    }
-                }
-
-                .md3-slider-handle {
-                    opacity: 0.38;
-
-                    .md3-value-label {
-                        display: none !important;
-                    }
-                }
+        &.md3-pressed,
+        &.md3-focused {
+            .md3-value-label {
+                opacity: 1;
+                transform: translateX(-50%) scale(1);
             }
         }
     }
+}
+
+// Segments and handles glide to a tapped value, but stay under the pointer while dragged.
+.md3-slider-container :is(.md3-active-track, .md3-inactive-track, .md3-slider-handle) {
+    transition-property: inset, width, height;
+    transition-duration: var(--md-motion-standard-fast-spatial-duration);
+    transition-timing-function: var(--md-motion-standard-fast-spatial-easing);
+}
+
+:host(.md3-dragging) .md3-slider-container :is(.md3-active-track, .md3-inactive-track, .md3-slider-handle) {
+    transition: none;
+}
+
+// Vertical sliders run from the bottom up, with the value label beside the handle.
+:host(.md3-vertical) .md3-slider-container {
+    .md3-slider-track {
+        top: 0;
+        bottom: 0;
+        inset-inline: auto;
+        left: calc(50% - var(--slider-size) / 2);
+        width: var(--slider-size);
+        height: auto;
+    }
+
+    .md3-active-track,
+    .md3-inactive-track {
+        top: auto;
+        bottom: var(--start);
+        left: 0;
+        right: 0;
+        width: auto;
+        height: var(--length);
+    }
+
+    .md3-stop {
+        top: auto;
+        bottom: calc(var(--start) - 0.125em);
+        inset-inline: auto;
+        left: calc(50% - 0.125em);
+    }
+
+    .md3-icon-container {
+        top: auto;
+        bottom: var(--start);
+        inset-inline: auto;
+        left: calc(50% - var(--icon-size) / 2);
+    }
+
+    .md3-slider-handle {
+        top: auto;
+        bottom: calc(var(--start) - 0.5em);
+        inset-inline: auto;
+        left: calc(50% - var(--slider-handle-length) / 2);
+        width: var(--slider-handle-length);
+        height: 1em;
+
+        &::before {
+            top: calc(50% - var(--handle-width) / 2);
+            bottom: auto;
+            inset-inline: 0;
+            width: auto;
+            height: var(--handle-width);
+        }
+
+        &::after {
+            inset: 0 -0.3125em;
+        }
+
+        .md3-value-label {
+            top: 50%;
+            bottom: auto;
+            left: auto;
+            inset-inline-end: calc(100% + 0.25em);
+            transform: translateY(-50%) scale(0);
+            transform-origin: center;
+        }
+
+        &.md3-pressed,
+        &.md3-focused {
+            .md3-value-label {
+                transform: translateY(-50%) scale(1);
+            }
+        }
+    }
+}
+
+:host(.md3-disabled) {
+    --slider-active-track-color: color-mix(in srgb, rgb(var(--md-scheme-on-surface)) 38%, transparent);
+    --slider-handle-color: color-mix(in srgb, rgb(var(--md-scheme-on-surface)) 38%, transparent);
+    --slider-track-color: color-mix(in srgb, rgb(var(--md-scheme-on-surface)) 12%, transparent);
+    --slider-active-track-on-color: rgb(var(--md-scheme-inverse-on-surface));
+    --slider-track-on-color: rgb(var(--md-scheme-on-surface));
+    --slider-active-stop-color: rgb(var(--md-scheme-inverse-on-surface));
+    --slider-inactive-stop-color: rgb(var(--md-scheme-on-surface));
+
+    cursor: default;
+}
+
+:host(.md3-disabled) .md3-value-label {
+    display: none !important;
 }

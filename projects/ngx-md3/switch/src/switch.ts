@@ -1,7 +1,7 @@
 import { booleanAttribute, Component, computed, contentChild, effect, input, signal, viewChild } from '@angular/core';
-import { AbstractControl, FormControlName } from '@angular/forms';
+import { FormField } from '@angular/forms/signals';
 import { fromEvent } from 'rxjs';
-import { InputElement, StateComponent, LIST_ITEM_CONTROL, ListItemControl } from '@almoamendev/ngx-md3/core';
+import { InputElement, StateComponent, LIST_ITEM_CONTROL, ListItemControl, boundFieldState } from '@almoamendev/ngx-md3/core';
 
 @Component({
     selector: 'md3-switch',
@@ -16,14 +16,10 @@ export class Switch implements ListItemControl {
     /** @docs-private */
     public readonly listItemControlType = 'switch' as const;
 
-    public control = input<AbstractControl | undefined>(undefined, {
-        alias: 'control',
-    });
-
     private stateComponent = viewChild<StateComponent>(StateComponent);
     private input = contentChild(InputElement);
-    private controlName = contentChild(FormControlName);
-    private controlError = signal(false);
+    private formField = contentChild(InputElement, { read: FormField });
+    private fieldState = boundFieldState(this.formField);
     private nativeInputError = signal(false);
     
     public disableStateLayer = input<boolean, unknown>(false, {
@@ -33,13 +29,10 @@ export class Switch implements ListItemControl {
 
     public state = signal<boolean>(false);
 
-    protected formControl = computed<AbstractControl | undefined>(() => this.control() ?? this.controlName()?.control);
-
     private inputError = computed<boolean>(() => {
-        const control = this.formControl();
-        if (control) {
-            this.controlError();
-            return this.hasControlError(control);
+        const field = this.fieldState();
+        if (field) {
+            return field.invalid() && (field.touched() || field.dirty());
         }
 
         const input = this.input()?.nativeElement;
@@ -52,9 +45,7 @@ export class Switch implements ListItemControl {
     });
 
     private inputDisabledState = signal<boolean>(false);
-    public isDisabled = computed<boolean>(() => {
-        return this.inputDisabledState();
-    });
+    public isDisabled = computed<boolean>(() => this.fieldState()?.disabled() ?? this.inputDisabledState());
 
     constructor() {
         effect(() => {
@@ -68,19 +59,18 @@ export class Switch implements ListItemControl {
             }
 
             input.setAttribute('role', 'switch');
-            this.syncInitialState(input);
+            this.syncStateFromInput(input);
             this.syncNativeInputState(input);
 
             const inputEvents = fromEvent(input, 'change').subscribe(() => {
                 this.syncStateFromInput(input);
-                this.syncControlFromState(this.state());
                 this.syncNativeInputState(input);
             });
 
             const observer = typeof MutationObserver === 'undefined'
                 ? undefined
                 : new MutationObserver(() => {
-                    if (!this.formControl()) {
+                    if (!this.formField()) {
                         this.syncStateFromInput(input);
                     }
 
@@ -97,39 +87,16 @@ export class Switch implements ListItemControl {
             });
         });
 
-        effect((onCleanup) => {
-            const control = this.formControl();
-            if (!control) {
-                this.controlError.set(false);
-                return;
+        effect(() => {
+            const field = this.fieldState();
+            if (field) {
+                this.updateState(field.controlValue() === true);
             }
-
-            this.syncStateFromControl(control);
-            this.syncControlError(control);
-            this.syncInputDisabledState(control);
-
-            const controlEvents = control.events.subscribe(() => {
-                this.syncStateFromControl(control);
-                this.syncControlError(control);
-                this.syncInputDisabledState(control);
-            });
-
-            onCleanup(() => controlEvents.unsubscribe());
         });
 
         effect(() => {
             this.syncAriaInvalidAttribute(this.input()?.nativeElement);
         });
-    }
-
-    private syncInitialState(input: HTMLInputElement): void {
-        const control = this.formControl();
-        if (control) {
-            this.syncStateFromControl(control);
-            return;
-        }
-
-        this.syncStateFromInput(input);
     }
 
     private updateState(state: boolean = false): void {
@@ -140,51 +107,13 @@ export class Switch implements ListItemControl {
         this.updateState(input.checked);
     }
 
-    private syncInputFromState(state: boolean = false): void {
-        const input = this.input()?.nativeElement;
-        if (input && input.checked !== state) {
-            input.checked = state;
-        }
-    }
-
-    private syncControlFromState(state: boolean = false): void {
-        const control = this.formControl();
-        if (!control || control.value === state) {
-            return;
-        }
-
-        control.setValue(state);
-    }
-
-    private syncStateFromControl(control: AbstractControl): void {
-        const controlState = control.value === true;
-
-        this.updateState(controlState);
-        this.syncInputFromState(controlState);
-    }
-
     private syncNativeInputState(input: HTMLInputElement): void {
         this.nativeInputError.set(this.hasNativeInputError(input));
         this.inputDisabledState.set(input.disabled);
     }
 
-    private syncControlError(control: AbstractControl): void {
-        this.controlError.set(this.hasControlError(control));
-    }
-
-    private syncInputDisabledState(control: AbstractControl): void {
-        const input = this.input()?.nativeElement;
-        if (input && input.disabled !== control.disabled) {
-            input.disabled = control.disabled;
-        }
-    }
-
     private hasNativeInputError(input: HTMLInputElement): boolean {
         return !input.validity.valid || input.ariaInvalid === 'true';
-    }
-
-    private hasControlError(control: AbstractControl): boolean {
-        return control.invalid && (control.touched || control.dirty);
     }
 
     private syncAriaInvalidAttribute(input: HTMLInputElement | undefined): void {

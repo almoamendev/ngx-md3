@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { CardType, IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, StateComponent, Switch, TypeBody, TypeLabel } from '@almoamendev/ngx-md3';
 
 @Component({
     selector: 'app-card-config',
     imports: [
+        FormField,
         SideSheetHeader,
         TypeTitle,
         SideSheetBody,
@@ -22,8 +23,11 @@ import { CardType, IconButton, IconElement, InputElement, MaterialIcon, RadioBut
     styleUrl: './card-config.scss',
 })
 export class CardConfig {
-    public cardType: FormControl = new FormControl<CardType>('elevated');
-    public interactive: FormControl = new FormControl<boolean>(false);
+    public readonly model = signal({
+        cardType: 'elevated' as CardType,
+        interactive: false,
+    });
+    public readonly fields = form(this.model);
 
     constructor(
         private sideSheetRef: SideSheetRef<CardConfig>
