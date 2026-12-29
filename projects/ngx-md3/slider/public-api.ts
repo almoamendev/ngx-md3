@@ -3,3 +3,4 @@
  */
 export * from './src/types/slider-size.type';
 export * from './src/slider';
+export * from './src/types/slider-orientation.type';

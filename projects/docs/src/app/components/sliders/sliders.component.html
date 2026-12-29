@@ -20,13 +20,25 @@
     </button>
 
     <div style="max-width: 32em; width: 100%; text-align: center;">
-        <md3-slider [slider-size]="sliderSize()" [show-value-label]="showValueLabel()"
-            [value-formatter]="valueFormatter()">
-            @if (showIcon()) {
-                <md3-icon md3-icon-element bi-directional>volume_up</md3-icon>
-            }
-            <input type="range" min="0" max="100" step="1" md3-input-element [disabled]="disable()">
-        </md3-slider>
+        @if (variant() === 'range') {
+            <md3-slider [slider-size]="sliderSize()" [orientation]="orientation()" [show-stops]="showStops()"
+                [show-value-label]="showValueLabel()" [value-formatter]="valueFormatter()">
+                <input type="range" min="0" max="100" [step]="step()" value="20" md3-input-element
+                    aria-label="Minimum" [disabled]="disable()">
+                <input type="range" min="0" max="100" [step]="step()" value="70" md3-input-element
+                    aria-label="Maximum" [disabled]="disable()">
+            </md3-slider>
+        } @else {
+            <md3-slider [slider-size]="sliderSize()" [orientation]="orientation()" [show-stops]="showStops()"
+                [centered]="variant() === 'centered'" [show-value-label]="showValueLabel()"
+                [value-formatter]="valueFormatter()">
+                @if (showIcon()) {
+                    <md3-icon md3-icon-element bi-directional>volume_up</md3-icon>
+                }
+                <input type="range" min="0" max="100" [step]="step()" value="50" md3-input-element
+                    aria-label="Volume" [disabled]="disable()">
+            </md3-slider>
+        }
     </div>
 </app-playground>
 
@@ -55,9 +67,40 @@
             </tr>
             <tr>
                 <td>
+                    orientation
+                    <p md3-type-body size="small">Set the slider direction. A vertical slider runs from the bottom up; set its length with the <code>--slider-length</code> CSS property.</p>
+                </td>
+                <td>
+                    input&lt;SliderOrientation&gt;
+                    <p md3-type-body size="small">horizontal, vertical</p>
+                </td>
+                <td style="white-space: nowrap;">horizontal</td>
+            </tr>
+            <tr>
+                <td>
+                    centered
+                    <p md3-type-body size="small">Start the active track in the middle. For ranges with a positive and a negative side.</p>
+                </td>
+                <td>
+                    input&lt;boolean&gt;
+                </td>
+                <td style="white-space: nowrap;">false</td>
+            </tr>
+            <tr>
+                <td>
+                    show-stops
+                    <p md3-type-body size="small">Show a stop for every <code>step</code>. When the stops would be closer than 8dp, only the end stops are shown.</p>
+                </td>
+                <td>
+                    input&lt;boolean&gt;
+                </td>
+                <td style="white-space: nowrap;">false</td>
+            </tr>
+            <tr>
+                <td>
                     show-value-label
                     <p md3-type-body size="small">
-                        Show the value label above the handle when the slider is active.
+                        Show the value label by the handle while it is pressed or has keyboard focus.
                         Accepts a boolean binding or the bare attribute.
                     </p>
                 </td>
@@ -91,6 +134,8 @@
         The <code>value-formatter</code> function runs each time the value changes.
         Keep it fast, and create objects such as <code>Intl.NumberFormat</code> one time, outside the function.
     </li>
+    <li>Project two range inputs to make a range slider. The lower value goes first, and the handles cannot cross.</li>
+    <li>Inset icons show only on standard sliders of size medium or larger. Avoid vertical range sliders.</li>
     <li>When using a custom icon, always apply the <code>md3-icon-element</code> directive to the icon element.</li>
     <li>
         <div>

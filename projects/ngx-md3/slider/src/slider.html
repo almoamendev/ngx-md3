@@ -1,22 +1,43 @@
 <ng-content select="[md3-input-element]"></ng-content>
 <div class="md3-slider-container">
-    <div class="md3-slider-track">
-        <div class="md3-active-track">
-            <div class="md3-track-bar">
-                <div class="md3-icon-container">
-                    <ng-content select="[md3-icon-element]"></ng-content>
-                </div>
-            </div>
-        </div>
-        <div class="md3-inactive-track">
-            <div class="md3-track-bar"></div>
-        </div>
-    </div>
-    <div class="md3-slider-handle">
-        @if (showValueLabel()) {
-            <div class="md3-value-label">
-                <md3-type-body size="medium">{{ formattedValue() }}</md3-type-body>
-            </div>
+    <div class="md3-slider-track" #track>
+        @for (segment of segments(); track $index) {
+            <div
+                [class]="segment.active ? 'md3-active-track' : 'md3-inactive-track'"
+                [style.--start.px]="segment.start"
+                [style.--length.px]="segment.length"
+            ></div>
         }
+        @for (stop of stops(); track $index) {
+            <div
+                class="md3-stop"
+                [class.md3-stop-active]="stop.active"
+                [style.--start.px]="stop.position"
+            ></div>
+        }
+        <div
+            class="md3-icon-container"
+            [class.md3-icon-hidden]="!icon()"
+            [class.md3-icon-active]="icon()?.active"
+            [style.--start.px]="icon()?.position ?? 0"
+            aria-hidden="true"
+        >
+            <ng-content select="[md3-icon-element]"></ng-content>
+        </div>
     </div>
+    @for (handle of handles(); track $index) {
+        <div
+            class="md3-slider-handle"
+            [class.md3-pressed]="handle.pressed"
+            [class.md3-focused]="handle.focused"
+            [style.--start.px]="handle.position"
+            [style.--handle-width.px]="handle.width"
+        >
+            @if (showValueLabel()) {
+                <div class="md3-value-label" aria-hidden="true">
+                    <span md3-type-label size="large">{{ handle.text }}</span>
+                </div>
+            }
+        </div>
+    }
 </div>

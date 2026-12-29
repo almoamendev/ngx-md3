@@ -1,8 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { FormField, disabled, form } from '@angular/forms/signals';
-import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, SliderSize, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
+import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, SliderOrientation, SliderSize, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
 export type SliderValueFormat = 'none' | 'percent' | 'celsius';
+export type SliderVariant = 'standard' | 'centered' | 'range';
 
 @Component({
     selector: 'app-slider-config',
@@ -29,10 +30,15 @@ export class SliderConfig {
         sliderSize: 'x-small' as SliderSize,
         showValueLabel: false,
         disable: false,
+        variant: 'standard' as SliderVariant,
+        orientation: 'horizontal' as SliderOrientation,
+        showStops: false,
         valueFormat: 'none' as SliderValueFormat,
     });
     public readonly fields = form(this.model, (path) => {
-        disabled(path.showIcon, ({ valueOf }) => ['x-small', 'small'].includes(valueOf(path.sliderSize)));
+        disabled(path.showIcon, ({ valueOf }) =>
+            ['x-small', 'small'].includes(valueOf(path.sliderSize))
+            || valueOf(path.variant) !== 'standard');
         disabled(path.valueFormat, ({ valueOf }) => !valueOf(path.showValueLabel));
     });
 

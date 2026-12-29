@@ -1,8 +1,8 @@
 import { Component, computed, effect, OnDestroy, signal, EffectRef, inject, Injector } from '@angular/core';
-import { IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, Slider, SliderSize, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
+import { IconButton, IconElement, InputElement, MaterialIcon, SheetsService, SideSheetRef, Slider, SliderOrientation, SliderSize, TypeBody, TypeDisplay } from '@almoamendev/ngx-md3';
 import { Playground } from '../playground/playground';
 import { Shiki } from '../shiki/shiki';
-import { SliderConfig, SliderValueFormat } from './slider-config/slider-config';
+import { SliderConfig, SliderValueFormat, SliderVariant } from './slider-config/slider-config';
 
 import { bindConfig } from '../../shared/bind-config';
 @Component({
@@ -31,6 +31,10 @@ export class SlidersComponent implements OnDestroy {
     public sliderSize = signal<SliderSize>('x-small');
     public showValueLabel = signal<boolean>(false);
     public disable = signal<boolean>(false);
+    public variant = signal<SliderVariant>('standard');
+    public orientation = signal<SliderOrientation>('horizontal');
+    public showStops = signal<boolean>(false);
+    public step = computed(() => this.showStops() ? 10 : 1);
     public valueFormat = signal<SliderValueFormat>('none');
 
     private readonly formatters: Record<SliderValueFormat, (value: number) => string> = {
@@ -51,6 +55,14 @@ import {
     public apiData: string = `// Inputspublic sliderSize = input<SliderSize>('x-small', {
     alias: 'slider-size',
 });
+public orientation = input<SliderOrientation>('horizontal');
+public centered = input<boolean, unknown>(false, {
+    transform: booleanAttribute,
+});
+public showStops = input<boolean, unknown>(false, {
+    alias: 'show-stops',
+    transform: booleanAttribute,
+});
 public showValueLabel = input<boolean, unknown>(false, {
     alias: 'show-value-label',
     transform: booleanAttribute,
@@ -69,9 +81,10 @@ private currency = new Intl.NumberFormat('en-US', { style: 'currency', currency:
 public money = (value: number): string => this.currency.format(value);`;
 
     public apiTypes: string = `// Types
-import { SliderSize } from '@almoamendev/ngx-md3';
+import { SliderOrientation, SliderSize } from '@almoamendev/ngx-md3';
 
-type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';`;
+type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';
+type SliderOrientation = 'horizontal' | 'vertical';`;
 
     public apiUsage: string = `<!-- Component usage -->
 
@@ -97,6 +110,27 @@ type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';`;
 <!-- custom value label (prefix / suffix) -->
 <md3-slider show-value-label [value-formatter]="percent">
     <input type="range" min="0" max="100" step="1" md3-input-element>
+</md3-slider>
+
+<!-- stops: one for every step -->
+<md3-slider show-stops show-value-label>
+    <input type="range" min="0" max="100" step="10" md3-input-element>
+</md3-slider>
+
+<!-- centered: the active track starts in the middle -->
+<md3-slider centered>
+    <input type="range" min="-100" max="100" value="0" md3-input-element>
+</md3-slider>
+
+<!-- range: two inputs, lower value first -->
+<md3-slider show-value-label>
+    <input type="range" min="0" max="100" value="25" md3-input-element aria-label="Minimum">
+    <input type="range" min="0" max="100" value="75" md3-input-element aria-label="Maximum">
+</md3-slider>
+
+<!-- vertical: the length comes from --slider-length (default 12.5em) -->
+<md3-slider orientation="vertical" style="--slider-length: 20em">
+    <input type="range" min="0" max="100" md3-input-element aria-label="Volume">
 </md3-slider>
 
 <!-- slider bound to a signal form field:
@@ -160,12 +194,18 @@ type SliderSize = 'x-small' | 'small' | 'medium' | 'large' | 'x-large';`;
             showIcon: this.showIcon(),
             valueFormat: this.valueFormat(),
             disable: this.disable(),
+            variant: this.variant(),
+            orientation: this.orientation(),
+            showStops: this.showStops(),
         }, (value) => {
             this.sliderSize.set(value.sliderSize);
             this.showValueLabel.set(value.showValueLabel);
             this.showIcon.set(value.showIcon);
             this.valueFormat.set(value.valueFormat);
             this.disable.set(value.disable);
+            this.variant.set(value.variant);
+            this.orientation.set(value.orientation);
+            this.showStops.set(value.showStops);
         }, this.injector);
     }
 }
