@@ -5,6 +5,12 @@ import { booleanAttribute, Component, computed, effect, ElementRef, input } from
     imports: [],
     templateUrl: './circular-progress-indicator.html',
     styleUrl: './circular-progress-indicator.scss',
+    host: {
+        role: 'progressbar',
+        'aria-valuemin': '0',
+        'aria-valuemax': '100',
+        '[attr.aria-valuenow]': 'indeterminate() ? null : progressValue()',
+    },
 })
 export class CircularProgressIndicator {
     public indeterminate = input<boolean, unknown>(false, {

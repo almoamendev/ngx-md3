@@ -1,13 +1,13 @@
 :host {
     --indicator-color: rgb(var(--md-scheme-primary));
-    --track-color: rgb(var(--md-scheme-primary-container));
+    --track-color: rgb(var(--md-scheme-secondary-container));
 
     display: block;
     width: 100%;
 
     &.md3-color-primary {
         --indicator-color: rgb(var(--md-scheme-primary));
-        --track-color: rgb(var(--md-scheme-primary-container));
+        --track-color: rgb(var(--md-scheme-secondary-container));
     }
 
     &.md3-color-secondary {
@@ -22,6 +22,12 @@
 
     .md3-linear-indicator {
         --progress: 0%;
+        --gap: calc(var(--md3-scale, 1) * 0.25rem);
+        --stop-size: calc(var(--md3-scale, 1) * 0.25rem);
+        --stop-offset: 0px;
+        /* Nothing at 0%; any progress above it is at least a round dot (1em = thickness).
+           `--progress * 1000` acts as an "is above zero" switch. */
+        --active-size: max(var(--progress), min(var(--progress) * 1000, 1em));
         
         font-size: calc(var(--md3-scale, 1) * 0.25rem);
         position: relative;
@@ -31,6 +37,7 @@
     
         &.md3-thickness-8dp {
             font-size: calc(var(--md3-scale, 1) * 0.5rem);
+            --stop-offset: calc(var(--md3-scale, 1) * 0.125rem);
         }
     
         .md3-track {
@@ -38,7 +45,7 @@
             inset-block: 0;
             inset-inline-end: 0;
             height: 100%;
-            width: calc(100% - var(--progress) - var(--md3-scale, 1) * 0.25rem);
+            width: calc(100% - var(--active-size) - min(var(--progress) * 1000, var(--gap)));
             border-radius: var(--md-border-radius-large);
             background-color: var(--track-color);
             transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
@@ -49,10 +56,20 @@
             inset-block: 0;
             inset-inline-start: 0;
             height: 100%;
-            width: var(--progress);
+            width: var(--active-size);
             border-radius: var(--md-border-radius-large);
             background-color: var(--indicator-color);
             transition: width var(--md-motion-standard-fast-effects-duration) var(--md-motion-standard-fast-effects-easing);
+        }
+    
+        .md3-stop-indicator {
+            position: absolute;
+            inset-block-start: calc(50% - var(--stop-size) / 2);
+            inset-inline-end: var(--stop-offset);
+            width: var(--stop-size);
+            height: var(--stop-size);
+            border-radius: 50%;
+            background-color: var(--indicator-color);
         }
     
         &.md3-indeterminate {
