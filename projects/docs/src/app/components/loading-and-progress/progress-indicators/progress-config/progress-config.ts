@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, Slider, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
@@ -25,6 +26,7 @@ export class ProgressConfig {
     public indeterminate: FormControl = new FormControl<boolean>(false);
     public thickness: FormControl = new FormControl<string>('4');
     public progress: FormControl = new FormControl<number>(0);
+    protected progressValue = toSignal(this.progress.valueChanges, { initialValue: this.progress.value });
     public color: FormControl = new FormControl<'primary' | 'secondary' | 'tertiary'>('primary');
 
     constructor(

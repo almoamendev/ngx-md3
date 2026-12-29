@@ -27,7 +27,7 @@
             <md3-slider slider-size="x-small" [control]="itemSize">
                 <input type="range" md3-input-element min="96" max="384" step="8" name="item-size">
             </md3-slider>
-            <div md3-type-label size="small" style="text-align: end;">{{ itemSize.value }}px</div>
+            <div md3-type-label size="small" style="text-align: end;">{{ itemSizeValue() }}px</div>
         </div>
     </div>
 
@@ -37,7 +37,7 @@
             <md3-slider slider-size="x-small" [control]="gap">
                 <input type="range" md3-input-element min="0" max="32" step="2" name="gap">
             </md3-slider>
-            <div md3-type-label size="small" style="text-align: end;">{{ gap.value }}px</div>
+            <div md3-type-label size="small" style="text-align: end;">{{ gapValue() }}px</div>
         </div>
     </div>
 
@@ -47,7 +47,7 @@
             <md3-slider slider-size="x-small" [control]="itemCount">
                 <input type="range" md3-input-element min="1" max="16" step="1" name="item-count">
             </md3-slider>
-            <div md3-type-label size="small" style="text-align: end;">{{ itemCount.value }}</div>
+            <div md3-type-label size="small" style="text-align: end;">{{ itemCountValue() }}</div>
         </div>
     </div>
 

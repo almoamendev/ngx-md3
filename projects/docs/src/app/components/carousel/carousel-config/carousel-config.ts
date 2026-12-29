@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import {
     CarouselAlignment,
@@ -39,8 +40,11 @@ import {
 export class CarouselConfig {
     public alignment: FormControl = new FormControl<CarouselAlignment>('start');
     public itemSize: FormControl = new FormControl<number>(200);
+    protected itemSizeValue = toSignal(this.itemSize.valueChanges, { initialValue: this.itemSize.value });
     public gap: FormControl = new FormControl<number>(8);
+    protected gapValue = toSignal(this.gap.valueChanges, { initialValue: this.gap.value });
     public itemCount: FormControl = new FormControl<number>(10);
+    protected itemCountValue = toSignal(this.itemCount.valueChanges, { initialValue: this.itemCount.value });
     public aspectRatio: FormControl = new FormControl<string>('16/9');
 
     constructor(

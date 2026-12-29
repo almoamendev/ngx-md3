@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideSheetBody, SideSheetHeader, TypeTitle, SideSheetRef, Slider, StateComponent, Switch, TypeLabel } from '@almoamendev/ngx-md3';
 
@@ -24,6 +25,7 @@ import { IconButton, IconElement, InputElement, MaterialIcon, RadioButton, SideS
 export class LoadingConfig {
     public contained: FormControl = new FormControl<boolean>(false);
     public size: FormControl = new FormControl<number>(48);
+    protected sizeValue = toSignal(this.size.valueChanges, { initialValue: this.size.value });
     public color: FormControl = new FormControl<'primary' | 'secondary' | 'tertiary'>('primary');
 
     constructor(
