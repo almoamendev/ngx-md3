@@ -1,6 +1,5 @@
 import { CarouselArrangement } from './interfaces/carousel-arrangement.interface';
 import { CarouselStrategy, CarouselStrategyContext } from './interfaces/carousel-strategy.interface';
-import { CarouselLayout } from './types/carousel-layout.type';
 
 /** Fraction of its own size a medium item may flex by to protect the large item's target size. */
 const MEDIUM_FLEX = 0.1;
@@ -222,97 +221,100 @@ function trimToItemCount(candidate: Candidate, itemCount: number): boolean {
 }
 
 /**
- * The Material Design 3 multi-browse layout: a run of large items followed by a medium and a
- * small item, sized so the whole arrangement fills the container exactly.
- *
- * Ported from `MultiBrowseCarouselStrategy` and `Arrangement` in Material Components for
- * Android so the two implementations agree on sizing.
+ * Fits large, medium and small items to the container. Ported from the carousel strategies and
+ * `Arrangement` in Material Components for Android so the implementations agree on sizing.
  */
-export const multiBrowseStrategy: CarouselStrategy = {
-    // Multi-browse resizes items, so it only reads correctly with items resting on keylines.
-    snap: true,
+function solve(context: CarouselStrategyContext, mediumOptions: number[]): CarouselArrangement {
+    const { containerSize, itemSize, smallSizeMin, smallSizeMax, itemCount, alignment } = context;
 
-    arrange(context: CarouselStrategyContext): CarouselArrangement {
-        const { containerSize, itemSize, smallSizeMin, smallSizeMax, itemCount, alignment } = context;
+    const maxSmallSize = Math.max(smallSizeMax, smallSizeMin);
+    const targetLargeSize = Math.min(itemSize, containerSize);
 
-        const maxSmallSize = Math.max(smallSizeMax, smallSizeMin);
-        const targetLargeSize = Math.min(itemSize, containerSize);
+    // A small item ideally reads as a third of a large one, held within its allowed range.
+    const targetSmallSize = clamp(itemSize / 3, smallSizeMin, maxSmallSize);
+    const targetMediumSize = (targetLargeSize + targetSmallSize) / 2;
 
-        // A small item ideally reads as a third of a large one, held within its allowed range.
-        const targetSmallSize = clamp(itemSize / 3, smallSizeMin, maxSmallSize);
-        const targetMediumSize = (targetLargeSize + targetSmallSize) / 2;
+    let smallCounts = containerSize <= smallSizeMin * 2 ? [0] : [1];
+    let mediumCounts = mediumOptions;
 
-        let smallCounts = containerSize <= smallSizeMin * 2 ? [0] : [1];
-        let mediumCounts = [1, 0];
+    // A centred focal range needs matching keylines on both sides of it.
+    if (alignment === 'center') {
+        smallCounts = smallCounts.map((count) => count * 2);
+        mediumCounts = mediumCounts.map((count) => count * 2);
+    }
 
-        // A centred focal range needs matching keylines on both sides of it.
-        if (alignment === 'center') {
-            smallCounts = smallCounts.map((count) => count * 2);
-            mediumCounts = mediumCounts.map((count) => count * 2);
-        }
+    const minLargeSpace = containerSize
+        - targetMediumSize * Math.max(...mediumCounts)
+        - maxSmallSize * Math.max(...smallCounts);
 
-        const minLargeSpace = containerSize
-            - targetMediumSize * Math.max(...mediumCounts)
-            - maxSmallSize * Math.max(...smallCounts);
+    const largeCountMin = Math.max(1, Math.floor(minLargeSpace / targetLargeSize));
+    const largeCountMax = Math.max(largeCountMin, Math.ceil(containerSize / targetLargeSize));
+    const largeCounts: number[] = [];
 
-        const largeCountMin = Math.max(1, Math.floor(minLargeSpace / targetLargeSize));
-        const largeCountMax = Math.max(largeCountMin, Math.ceil(containerSize / targetLargeSize));
-        const largeCounts: number[] = [];
+    for (let count = largeCountMax; count >= largeCountMin; count--) {
+        largeCounts.push(count);
+    }
 
-        for (let count = largeCountMax; count >= largeCountMin; count--) {
-            largeCounts.push(count);
-        }
+    let arrangement = findLowestCostArrangement(
+        containerSize,
+        targetLargeSize,
+        targetSmallSize,
+        smallSizeMin,
+        maxSmallSize,
+        smallCounts,
+        mediumCounts,
+        largeCounts,
+    );
 
-        let arrangement = findLowestCostArrangement(
+    let resolve = trimToItemCount(arrangement, itemCount);
+
+    // An arrangement of nothing but large items has no visual hint that the list continues,
+    // so force a small item back in whenever there is room for one.
+    if (arrangement.mediumCount === 0 && arrangement.smallCount === 0 && containerSize > 2 * smallSizeMin) {
+        arrangement.smallCount = 1;
+        resolve = true;
+    }
+
+    if (resolve) {
+        arrangement = findLowestCostArrangement(
             containerSize,
             targetLargeSize,
             targetSmallSize,
             smallSizeMin,
             maxSmallSize,
-            smallCounts,
-            mediumCounts,
-            largeCounts,
+            [arrangement.smallCount],
+            [arrangement.mediumCount],
+            [arrangement.largeCount],
         );
+    }
 
-        let resolve = trimToItemCount(arrangement, itemCount);
+    return {
+        largeSize: arrangement.largeSize,
+        largeCount: arrangement.largeCount,
+        mediumSize: arrangement.mediumSize,
+        mediumCount: arrangement.mediumCount,
+        smallSize: arrangement.smallSize,
+        smallCount: arrangement.smallCount,
+    };
+}
 
-        // An arrangement of nothing but large items has no visual hint that the list continues,
-        // so force a small item back in whenever there is room for one.
-        if (arrangement.mediumCount === 0 && arrangement.smallCount === 0 && containerSize > 2 * smallSizeMin) {
-            arrangement.smallCount = 1;
-            resolve = true;
-        }
+/** A run of large items followed by a medium and a small one. */
+export const multiBrowseStrategy: CarouselStrategy = {
+    snap: true,
+    arrange: (context) => solve(context, [1, 0]),
+};
 
-        if (resolve) {
-            arrangement = findLowestCostArrangement(
-                containerSize,
-                targetLargeSize,
-                targetSmallSize,
-                smallSizeMin,
-                maxSmallSize,
-                [arrangement.smallCount],
-                [arrangement.mediumCount],
-                [arrangement.largeCount],
-            );
-        }
-
-        return {
-            largeSize: arrangement.largeSize,
-            largeCount: arrangement.largeCount,
-            mediumSize: arrangement.mediumSize,
-            mediumCount: arrangement.mediumCount,
-            smallSize: arrangement.smallSize,
-            smallCount: arrangement.smallCount,
-        };
-    },
+/** Large items previewed by one small item, or by one on each side when centre-aligned. */
+export const heroStrategy: CarouselStrategy = {
+    snap: true,
+    arrange: (context) => solve(context, [0]),
 };
 
 /**
- * Registry of the available carousel layouts.
- *
- * Adding a layout means implementing {@link CarouselStrategy}, widening `CarouselLayout` and
- * adding the entry here — no changes to the component itself.
+ * The layouts that resize items. `uncontained` and `full-screen` keep every item one size and
+ * are laid out by the browser, so they need no strategy.
  */
-export const CAROUSEL_STRATEGIES: Record<CarouselLayout, CarouselStrategy> = {
+export const CAROUSEL_STRATEGIES: Record<'multi-browse' | 'hero', CarouselStrategy> = {
     'multi-browse': multiBrowseStrategy,
+    'hero': heroStrategy,
 };

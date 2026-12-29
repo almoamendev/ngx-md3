@@ -3,43 +3,85 @@
     --md3-carousel-item-full-size: 0px;
     --md3-carousel-item-offset: 0px;
     --md3-carousel-item-mask-ratio: 0;
+    --md3-carousel-item-parallax: 0;
 
-    --background-color: rgb(var(--md-scheme-surface-container-high));
+    --background-color: rgb(var(--md-scheme-surface));
     --border-radius: var(--md-border-radius-xlarge);
+    --state-color: var(--md-scheme-on-surface);
+    --outline-color: rgb(var(--md-scheme-secondary));
+    --outline-width: 0.1875em;
+    --outline-offset: -0.125em;
+    --border-top-start-r: var(--border-radius);
+    --border-top-end-r: var(--border-radius);
+    --border-bottom-start-r: var(--border-radius);
+    --border-bottom-end-r: var(--border-radius);
 
-    // The solver folds the gap into every item size, so it is taken back out here: each item is
-    // inset by half a gap on both sides, which leaves exactly one gap between neighbours.
-    --md3-carousel-item-gap: var(--md3-carousel-gap, 0px);
+    // The solver folds the gap into every item size, so it is taken back out here.
     --md3-carousel-item-visible-size: max(
         0px,
-        calc(var(--md3-carousel-item-size) - var(--md3-carousel-item-gap))
+        calc(var(--md3-carousel-item-size) - var(--md3-carousel-gap, 0px))
     );
     --md3-carousel-item-visible-full-size: max(
         0px,
-        calc(var(--md3-carousel-item-full-size) - var(--md3-carousel-item-gap))
+        calc(var(--md3-carousel-item-full-size) - var(--md3-carousel-gap, 0px))
+    );
+
+    // How much of each side of the content is cropped away, for keeping text in view.
+    --md3-carousel-item-mask-inset: calc(
+        (var(--md3-carousel-item-visible-full-size) - var(--md3-carousel-item-visible-size)) / 2
     );
 
     position: absolute;
     inset-block: 0;
-
-    // Logical inset keeps the carousel correct under `dir="rtl"` with no direction-aware
-    // arithmetic in TypeScript: offsets are always measured from the container's start edge.
-    inset-inline-start: calc(var(--md3-carousel-item-offset) + var(--md3-carousel-item-gap) / 2);
-
+    // Logical inset keeps the carousel correct under `dir="rtl"`.
+    inset-inline-start: var(--md3-carousel-item-offset);
+    display: block;
     inline-size: var(--md3-carousel-item-visible-size);
-    overflow: hidden;
     border-radius: var(--border-radius);
     background-color: var(--background-color);
-    contain: paint;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-radius var(--md-motion-expressive-fast-spatial-duration)
+        var(--md-motion-expressive-fast-spatial-easing);
 }
 
-:host([hidden]) {
+// Pressing an item changes its shape slightly.
+:host(:active:not(.disabled)) {
+    --border-radius: var(--md-border-radius-large-i, 1.25em);
+}
+
+// Out of view, but still in the accessibility tree and the tab order.
+:host(.md3-offscreen) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+:host(.disabled) {
+    opacity: 0.38;
+    outline: 0.0625em solid rgb(var(--md-scheme-outline) / 0.12);
+    pointer-events: none;
+    cursor: default;
+}
+
+:host(.disabled) ::ng-deep > .md3-state-layer {
     display: none;
 }
 
+:host ::ng-deep > .md3-state-layer {
+    // Above the content, which the global state layer styles would otherwise raise over it.
+    z-index: 11;
+}
+
+.md3-carousel-item-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
 // Content stays at the item's unmasked size and remains centred while the box crops inwards,
-// which produces the Material Design crop rather than a squash. The negative logical margin
-// does the centring so it mirrors correctly in RTL.
+// which produces the Material Design crop rather than a squash.
 .md3-carousel-item-content {
     position: absolute;
     inset-block: 0;
@@ -48,7 +90,7 @@
     margin-inline-start: calc(var(--md3-carousel-item-visible-full-size) / -2);
 }
 
-// Common full-bleed content. Anything else is left to the consumer.
+// Common full-bleed content, with the parallax effect. Anything else is left to the consumer.
 :host ::ng-deep .md3-carousel-item-content > img,
 :host ::ng-deep .md3-carousel-item-content > video,
 :host ::ng-deep .md3-carousel-item-content > picture {
@@ -56,4 +98,51 @@
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    scale: 1.1;
+    translate: calc(var(--md3-carousel-item-parallax) * 5%) 0;
+}
+
+// Flow mode: a plain flex child of fixed size.
+:host(.md3-flow-item) {
+    --md3-carousel-item-mask-inset: 0px;
+
+    position: relative;
+    inset: auto;
+    flex: 0 0 var(--md3-carousel-item-basis, 12.5em);
+    inline-size: var(--md3-carousel-item-basis, 12.5em);
+    scroll-snap-align: var(--md3-carousel-item-snap, none);
+
+    .md3-carousel-item-content {
+        inset-inline: 0;
+        inline-size: auto;
+        margin: 0;
+    }
+}
+
+:host(.md3-full-screen-item) {
+    --border-radius: 0em;
+
+    flex-basis: 100%;
+    inline-size: 100%;
+    min-block-size: 0;
+    scroll-snap-stop: always;
+
+    ::ng-deep .md3-carousel-item-content > img,
+    ::ng-deep .md3-carousel-item-content > video,
+    ::ng-deep .md3-carousel-item-content > picture {
+        translate: 0 calc(var(--md3-carousel-item-parallax) * 5%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host {
+        transition: none;
+    }
+
+    :host ::ng-deep .md3-carousel-item-content > img,
+    :host ::ng-deep .md3-carousel-item-content > video,
+    :host ::ng-deep .md3-carousel-item-content > picture {
+        scale: none;
+        translate: none;
+    }
 }

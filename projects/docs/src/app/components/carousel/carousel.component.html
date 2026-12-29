@@ -41,16 +41,33 @@
     </button>
 
     <div class="demo-stack">
-        <md3-carousel #carousel [(index)]="selected" [alignment]="alignment()"
-            [item-size]="itemSize()" [gap]="gap()" [aspect-ratio]="aspectRatio()">
+        <md3-carousel #carousel [(index)]="selected" [carousel-layout]="layout()" [alignment]="alignment()"
+            [item-size]="layout() === 'hero' ? undefined : itemSize()" [gap]="gap()"
+            [aspect-ratio]="aspectRatio()" [class.demo-tall]="layout() === 'full-screen'">
             @for (slide of slides(); track slide.id) {
-                <md3-carousel-item>
+                <md3-carousel-item [label]="slide.label"
+                    [aspect-ratio]="multiAspect() ? slide.ratio : undefined">
                     <div class="demo-slide" [style.background]="slide.gradient">
                         <span md3-type-label size="large">{{ slide.label }}</span>
                     </div>
                 </md3-carousel-item>
             }
         </md3-carousel>
+
+        @if (layout() !== 'full-screen') {
+            <button class="demo-show-all" md3-button button-type="text" (click)="showAll.set(!showAll())"
+                [attr.aria-expanded]="showAll()">
+                {{ showAll() ? 'Hide all' : 'Show all' }}
+            </button>
+        }
+
+        @if (showAll() && layout() !== 'full-screen') {
+            <ul class="demo-all">
+                @for (slide of slides(); track slide.id) {
+                    <li [style.background]="slide.gradient" md3-type-label size="large">{{ slide.label }}</li>
+                }
+            </ul>
+        }
 
         <div class="demo-readout" md3-type-body size="small">
             <span>
@@ -82,6 +99,32 @@
     can while still producing an arrangement that fills the container exactly &mdash; which is why
     the solved sizes above rarely match the value you set. Resize the window, or change the
     settings, to watch it re-solve.
+</p>
+
+<h2>Layouts</h2>
+
+<p>Pick a layout with <i>carousel-layout</i>.</p>
+
+<ul>
+    <li><b>multi-browse</b> (default): large, medium and small items. For browsing many visual items.</li>
+    <li><b>hero</b>: a large item and a small preview. Add <i>alignment="center"</i> for the
+        centre-aligned hero, which needs at least three items. Items advance one at a time.</li>
+    <li><b>uncontained</b>: one item size, flowing past the edge, with free scrolling. Give items
+        their own <i>aspect-ratio</i> (9:16 to 16:9) for the multi-aspect ratio layout.</li>
+    <li><b>full-screen</b>: one edge-to-edge item, scrolling vertically with snapping. It is 100dvh
+        tall unless you set <i>--md3-carousel-height</i>. Use it in portrait only on compact and
+        medium windows.</li>
+</ul>
+
+<app-shiki [code]="apiLayouts" language="html"></app-shiki>
+
+<h2>Show all</h2>
+
+<p>
+    On a vertically scrolling page, offer a way to see every item without scrolling sideways: a
+    <b>Show all</b> button below the carousel (or an arrow icon button next to its header) that
+    opens a vertically scrolling page of all items. Keep buttons out of the carousel itself. This
+    does not apply to full-screen.
 </p>
 
 <h2>Height</h2>
@@ -169,11 +212,11 @@
             <tr>
                 <td>
                     <i>carousel-layout</i>
-                    <p md3-type-body size="small">Arrangement strategy used to size items.</p>
+                    <p md3-type-body size="small">Layout of the items.</p>
                 </td>
                 <td>
                     input&lt;CarouselLayout&gt;
-                    <p md3-type-body size="small">multi-browse</p>
+                    <p md3-type-body size="small">multi-browse, hero, uncontained, full-screen</p>
                 </td>
                 <td style="white-space: nowrap;">multi-browse</td>
             </tr>
@@ -193,11 +236,20 @@
                     <i>item-size</i>
                     <p md3-type-body size="small">
                         Preferred size of a fully unmasked item, in pixels. Adjusted as little as
-                        possible to make the arrangement fit.
+                        possible to make the arrangement fit. Unset in hero, large items may grow to
+                        twice the height.
                     </p>
                 </td>
                 <td>input&lt;number&gt;</td>
-                <td style="white-space: nowrap;">200</td>
+                <td style="white-space: nowrap;">200 (hero: 2 &times; height)</td>
+            </tr>
+            <tr>
+                <td>
+                    <i>label</i>
+                    <p md3-type-body size="small">Accessible name of the carousel.</p>
+                </td>
+                <td>input&lt;string&gt;</td>
+                <td style="white-space: nowrap;">Carousel</td>
             </tr>
             <tr>
                 <td>
@@ -221,7 +273,7 @@
                     <p md3-type-body size="small">Space between items, in pixels.</p>
                 </td>
                 <td>input&lt;number&gt;</td>
-                <td style="white-space: nowrap;">8</td>
+                <td style="white-space: nowrap;">8 (full-screen: 16)</td>
             </tr>
             <tr>
                 <td>
@@ -323,6 +375,21 @@
         </thead>
         <tbody>
             <tr>
+                <td>label</td>
+                <td>input&lt;string&gt;<p md3-type-body size="small">Announced with the item's position.</p></td>
+                <td>Accessible name of the item.</td>
+            </tr>
+            <tr>
+                <td>disabled</td>
+                <td>input&lt;boolean&gt;</td>
+                <td>Removes the item from the tab order and dims it.</td>
+            </tr>
+            <tr>
+                <td>aspect-ratio</td>
+                <td>input&lt;number | string&gt;</td>
+                <td>Uncontained only: this item's shape, between 9:16 and 16:9.</td>
+            </tr>
+            <tr>
                 <td>maskRatio</td>
                 <td>signal&lt;number&gt;</td>
                 <td>0 while fully unmasked, approaching 1 as the item crops away.</td>
@@ -362,20 +429,21 @@
 
 <h2>Accessibility</h2>
 
-<p>
-    The carousel is a focusable group with <i>aria-roledescription="carousel"</i>, and each item is
-    announced as a slide with its position in the list. When the carousel has focus:
-</p>
+<p>Every item is a tab stop and is announced with its position. The container is not focused.</p>
 
 <ul>
-    <li><b>Arrow keys</b> move one item at a time, mirrored automatically under right-to-left.</li>
+    <li><b>Tab</b> or <b>arrow keys</b> along the scroll direction move between items, mirrored
+        under right-to-left.</li>
+    <li><b>Arrow keys</b> across the scroll direction (up and down, or left and right in
+        full-screen) leave the carousel for the control after or before it.</li>
     <li><b>Home</b> and <b>End</b> jump to the first and last item.</li>
+    <li><b>Space</b> or <b>Enter</b> activates the focused item, firing its <i>click</i> event.
+        Use <i>a md3-carousel-item</i> when an item is a link.</li>
 </ul>
 
 <p>
-    Focusable content inside a cropped item is scrolled into the focal range automatically, so
-    tabbing never lands on something the reader cannot see. Programmatic scrolling honours
-    <i>prefers-reduced-motion</i>.
+    With reduced motion turned on, items stop expanding and the parallax effect is removed: every
+    item keeps one size and runs to the edge of the carousel.
 </p>
 
 <h2>Content</h2>
@@ -383,5 +451,7 @@
 <p>
     Masking works by cropping the item towards its centre while its content stays at full size, so
     items look best with full-bleed content &mdash; an image or a background that reaches the edges.
-    Content with its own padding or margins will reveal empty space as the item crops.
+    Images and video that are direct children also get the parallax effect. Keep text brief, and
+    shorten or hide it at smaller sizes. Offset it by <i>--md3-carousel-item-mask-inset</i> to
+    keep it inside the visible part of a cropped item.
 </p>

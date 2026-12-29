@@ -5,6 +5,43 @@
     </button>
 </md3-side-sheet-header>
 <md3-side-sheet-body class="md3-component-config">
+    <div md3-type-body size="large">Layout</div>
+    <div class="controls-list">
+        <label md3-state-component tabindex="0">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="multi-browse" [formField]="fields.layout">
+            </md3-radio-button>
+            <div md3-type-label size="large">Multi-browse</div>
+        </label>
+        <label md3-state-component tabindex="0">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="hero" [formField]="fields.layout">
+            </md3-radio-button>
+            <div md3-type-label size="large">Hero</div>
+        </label>
+        <label md3-state-component tabindex="0">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="uncontained" [formField]="fields.layout">
+            </md3-radio-button>
+            <div md3-type-label size="large">Uncontained</div>
+        </label>
+        <label md3-state-component tabindex="0">
+            <md3-radio-button disable-state-layer>
+                <input type="radio" md3-input-element value="full-screen" [formField]="fields.layout">
+            </md3-radio-button>
+            <div md3-type-label size="large">Full-screen</div>
+        </label>
+    </div>
+
+    @if (model().layout === 'uncontained') {
+        <label md3-state-component tabindex="0">
+            <md3-checkbox disable-state-layer>
+                <input type="checkbox" md3-input-element [formField]="fields.multiAspect">
+            </md3-checkbox>
+            <div md3-type-label size="large">Multi-aspect ratio</div>
+        </label>
+    }
+
     <div md3-type-body size="large">Alignment</div>
     <div class="controls-list">
         <label md3-state-component tabindex="0">

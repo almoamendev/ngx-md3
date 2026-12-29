@@ -2,24 +2,37 @@
     --md3-carousel-height: 14em;
     --md3-carousel-scroll-size: 100%;
     --md3-carousel-viewport-size: 100%;
-    --md3-carousel-gap: 0px;
+    --md3-carousel-gap: 0.5em;
 
-    --outline-color: rgb(var(--md-scheme-secondary));
-    --outline-width: 0.1875em;
-    --outline-offset: 0.125em;
+    // M3 container padding: 16dp leading and trailing, 8dp above and below.
+    --md3-carousel-padding-inline: 1em;
+    --md3-carousel-padding-block: 0.5em;
+
+    // Room inside the clipping edge for an item's focus indicator.
+    --md3-carousel-bleed: 0.3125em;
 
     font-size: calc(var(--md3-scale, 1) * 1rem);
     display: block;
     inline-size: 100%;
+    background-color: rgb(var(--md-scheme-surface));
 
     // `--md3-carousel-aspect-height` is written by the component only while `aspect-ratio` is
-    // set, so the consumer's own `--md3-carousel-height` is never overwritten and comes back
-    // the moment the ratio is removed.
+    // set, so the consumer's own `--md3-carousel-height` is never overwritten.
     block-size: var(--md3-carousel-aspect-height, var(--md3-carousel-height));
 }
 
+:host(.md3-full-screen) {
+    --md3-carousel-height: 100dvh;
+    --md3-carousel-padding-inline: 0em;
+    --md3-carousel-padding-block: 0em;
+    --md3-carousel-bleed: 0em;
+}
+
 .md3-carousel-scroller {
+    box-sizing: border-box;
     block-size: 100%;
+    padding-block: var(--md3-carousel-padding-block);
+    margin-inline: calc(var(--md3-carousel-padding-inline) - var(--md3-carousel-bleed));
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -28,35 +41,29 @@
     &::-webkit-scrollbar {
         display: none;
     }
-
-    &:focus-visible {
-        outline: var(--outline-width) solid var(--outline-color);
-        outline-offset: var(--outline-offset);
-        border-radius: var(--md-border-radius-xlarge);
-    }
-
-    &.md3-snap {
-        scroll-snap-type: x mandatory;
-    }
 }
 
-// Sized to the full scroll range so the viewport below has room to stick across it. Items are
-// not laid out here — this element exists purely to give the scroller a stable scroll range
-// that does not change as items are masked.
+:host(.md3-snap) .md3-carousel-scroller {
+    scroll-snap-type: x mandatory;
+}
+
+// Sized to the full scroll range so the viewport below has room to stick across it.
 .md3-carousel-content {
     position: relative;
+    box-sizing: content-box;
     inline-size: var(--md3-carousel-scroll-size);
     block-size: 100%;
+    padding-inline: var(--md3-carousel-bleed);
 }
 
 // Pinned to the visible area of the scroller, which lets items be positioned in container
 // coordinates instead of scroll coordinates.
 .md3-carousel-viewport {
     position: sticky;
-    inset-inline-start: 0;
-    inset-block-start: 0;
+    inset-inline-start: var(--md3-carousel-bleed);
     inline-size: var(--md3-carousel-viewport-size);
     block-size: 100%;
+    clip-path: inset(-0.5em -0.3125em);
 }
 
 // Zero-size snap targets, kept separate from the items so snapping is unaffected by masking.
@@ -70,8 +77,51 @@
     visibility: hidden;
 }
 
-@media (prefers-reduced-motion: reduce) {
+// Hero cycles through items one at a time.
+:host(.md3-hero) .md3-carousel-snap {
+    scroll-snap-stop: always;
+}
+
+// Flow mode: items keep one size and the browser lays them out. Used by uncontained and
+// full-screen, and by every layout under reduced motion. Items bleed to the window edges, and
+// the padding belongs to the scroll content.
+:host(.md3-flow) .md3-carousel-scroller {
+    margin-inline: 0;
+}
+
+:host(.md3-flow) .md3-carousel-content {
+    box-sizing: border-box;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    padding-inline: 0;
+}
+
+:host(.md3-flow) .md3-carousel-viewport {
+    position: static;
+    display: flex;
+    gap: var(--md3-carousel-gap);
+    inline-size: auto;
+    padding-inline: var(--md3-carousel-flow-padding, var(--md3-carousel-padding-inline));
+    clip-path: none;
+}
+
+:host(.md3-full-screen) {
     .md3-carousel-scroller {
-        scroll-behavior: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    &.md3-snap .md3-carousel-scroller {
+        scroll-snap-type: y mandatory;
+    }
+
+    .md3-carousel-content {
+        inline-size: 100%;
+        block-size: 100%;
+    }
+
+    .md3-carousel-viewport {
+        flex-direction: column;
+        block-size: 100%;
     }
 }

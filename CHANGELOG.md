@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Carousel: matches the Material Design 3 spec (breaking)
+
+- New layouts: `hero` (centre-aligned with `alignment="center"`), `uncontained` (multi-aspect ratio through `aspect-ratio` on each item) and `full-screen`.
+- 16dp leading and trailing and 8dp top and bottom container padding, 28dp corners, `surface` item colour. Height set with `--md3-carousel-height` now includes the padding.
+- Items have hover, focus, pressed and disabled states, a parallax effect on direct `img`, `video` and `picture` children, and `label` and `disabled` inputs. `a[md3-carousel-item]` is supported.
+- Each item is a tab stop and the container is not. Arrows across the scroll direction leave the carousel, and Space or Enter clicks the focused item.
+- Reduced motion keeps every item one size and removes parallax.
+- Breaking: `orientation` is now a read-only signal decided by the layout; `item-size` and `gap` default to `undefined`; `CAROUSEL_STRATEGIES` only holds `multi-browse` and `hero`; off-screen items get the class `md3-offscreen` instead of the `hidden` attribute.
+
 ### Forms: Signal Forms only (breaking)
 
 The library now integrates with [Angular Signal Forms](https://angular.dev/guide/forms/signals/overview) (`@angular/forms/signals`). Reactive Forms and template-driven forms are no longer supported.

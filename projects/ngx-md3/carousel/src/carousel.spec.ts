@@ -1,6 +1,8 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Carousel, parseCarouselAspectRatio } from './carousel';
+import { CarouselAlignment } from './types/carousel-alignment.type';
+import { CarouselLayout } from './types/carousel-layout.type';
 import { CarouselItem } from './carousel-item/carousel-item';
 
 @Component({
@@ -205,7 +207,7 @@ describe('Carousel', () => {
 
     it('gives every item a size and an offset', () => {
         const items = fixture.nativeElement.querySelectorAll('md3-carousel-item') as NodeListOf<HTMLElement>;
-        const visible = Array.from(items).filter((item) => !item.hasAttribute('hidden'));
+        const visible = Array.from(items).filter((item) => !item.classList.contains('md3-offscreen'));
 
         expect(visible.length).toBeGreaterThan(0);
 
@@ -279,7 +281,7 @@ describe('Carousel', () => {
             fixture.nativeElement.querySelectorAll('md3-carousel-item') as NodeListOf<HTMLElement>,
         );
 
-        const visible = elements.filter((element) => !element.hasAttribute('hidden'));
+        const visible = elements.filter((element) => !element.classList.contains('md3-offscreen'));
         const large = visible.filter((element) => element.classList.contains('md3-large'));
 
         expect(large.length).toBe(arrangement.largeCount);
@@ -292,5 +294,200 @@ describe('Carousel', () => {
 
             expect(classes.length).toBe(1);
         }
+    });
+});
+
+@Component({
+    imports: [Carousel, CarouselItem],
+    template: `
+        <button id="before">Before</button>
+        <md3-carousel [carousel-layout]="layout()" [alignment]="alignment()"
+            style="width: 400px; --md3-carousel-height: 216px;">
+            @for (item of items(); track item) {
+                <md3-carousel-item [aspect-ratio]="ratios()[item]" (click)="clicked = item">
+                    <span>{{ item }}</span>
+                </md3-carousel-item>
+            }
+        </md3-carousel>
+        <button id="after">After</button>
+    `,
+})
+class LayoutHost {
+    public readonly layout = signal<CarouselLayout>('hero');
+    public readonly alignment = signal<CarouselAlignment>('start');
+    public readonly items = signal<number[]>([0, 1, 2, 3, 4, 5]);
+    public readonly ratios = signal<number[]>([]);
+    public readonly carousel = viewChild.required(Carousel);
+    public clicked: number | undefined;
+}
+
+describe('Carousel layouts', () => {
+    let fixture: ComponentFixture<LayoutHost>;
+    let host: LayoutHost;
+
+    beforeEach(async () => {
+        fixture = TestBed.createComponent(LayoutHost);
+        host = fixture.componentInstance;
+        document.body.appendChild(fixture.nativeElement);
+        await settle();
+    });
+
+    afterEach(() => fixture.nativeElement.remove());
+
+    async function settle(): Promise<void> {
+        for (let pass = 0; pass < 6; pass++) {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+    }
+
+    function items(): HTMLElement[] {
+        return Array.from(fixture.nativeElement.querySelectorAll('md3-carousel-item'));
+    }
+
+    function press(target: HTMLElement, key: string): void {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+
+    it('keeps the outer items flush with the 16px container padding', () => {
+        const carousel = host.carousel().element.getBoundingClientRect();
+        const first = items()[0].getBoundingClientRect();
+
+        expect(first.left - carousel.left).toBeCloseTo(16, 0);
+        expect(first.top - carousel.top).toBeCloseTo(8, 0);
+    });
+
+    it('shows one large and one small item in a hero', () => {
+        const arrangement = host.carousel().arrangement()!;
+
+        expect(arrangement.largeCount).toBe(1);
+        expect(arrangement.mediumCount).toBe(0);
+        expect(arrangement.smallCount).toBe(1);
+        expect(arrangement.smallSize - 8).toBeGreaterThanOrEqual(40);
+        expect(arrangement.smallSize - 8).toBeLessThanOrEqual(56);
+    });
+
+    it('previews a small item on each side of a centred hero', async () => {
+        host.alignment.set('center');
+        await settle();
+
+        expect(host.carousel().arrangement()!.smallCount).toBe(2);
+    });
+
+    it('keeps a centred hero start-aligned below three items', async () => {
+        host.alignment.set('center');
+        host.items.set([0, 1]);
+        await settle();
+
+        expect(host.carousel().arrangement()!.smallCount).toBe(1);
+    });
+
+    it('gives uncontained items one size without snapping', async () => {
+        host.layout.set('uncontained');
+        await settle();
+
+        expect(host.carousel().snap()).toBeFalse();
+        expect(items().map((item) => Math.round(item.offsetWidth))).toEqual(Array(6).fill(200));
+        expect(host.carousel().lastIndex()).toBeGreaterThan(0);
+    });
+
+    it('sizes multi-aspect items by ratio, held between 9:16 and 16:9', async () => {
+        host.layout.set('uncontained');
+        host.ratios.set([4, 1, 0.1]);
+        await settle();
+
+        const [wide, square, tall] = items().map((item) => item.offsetWidth);
+        expect(wide).toBeCloseTo((200 * 16) / 9, -1);
+        expect(square).toBeCloseTo(200, -1);
+        expect(tall).toBeCloseTo((200 * 9) / 16, -1);
+    });
+
+    it('stacks full-screen items edge to edge, 16px apart', async () => {
+        host.layout.set('full-screen');
+        await settle();
+
+        const [first, second] = items().map((item) => item.getBoundingClientRect());
+        expect(host.carousel().orientation()).toBe('vertical');
+        expect(first.width).toBeCloseTo(400, 0);
+        expect(first.height).toBeCloseTo(216, 0);
+        expect(second.top - first.bottom).toBeCloseTo(16, 0);
+        expect(host.carousel().lastIndex()).toBe(5);
+    });
+
+    it('makes every item a tab stop, not the container', () => {
+        const scroller = fixture.nativeElement.querySelector('.md3-carousel-scroller');
+
+        expect(scroller.tabIndex).toBe(-1);
+        expect(items().every((item) => item.tabIndex === 0)).toBeTrue();
+    });
+
+    it('moves between items with the arrows and leaves with up and down', () => {
+        const [first, second] = items();
+        first.focus();
+
+        press(first, 'ArrowRight');
+        expect(document.activeElement).toBe(second);
+
+        press(second, 'ArrowDown');
+        expect(document.activeElement?.id).toBe('after');
+
+        second.focus();
+        press(second, 'ArrowUp');
+        expect(document.activeElement?.id).toBe('before');
+    });
+
+    it('activates the focused item with Space and Enter', () => {
+        press(items()[0], 'Enter');
+        expect(host.clicked).toBe(0);
+
+        press(items()[1], ' ');
+        expect(host.clicked).toBe(1);
+    });
+
+    it('lands on the selected item when the layout changes at the same time', async () => {
+        host.layout.set('full-screen');
+        await settle();
+
+        host.layout.set('multi-browse');
+        host.carousel().index.set(2);
+        await settle();
+        await new Promise((resolve) => setTimeout(resolve, 800));
+
+        const scroller = host.carousel().element.querySelector('.md3-carousel-scroller')!;
+        expect(scroller.scrollLeft).toBeCloseTo(2 * host.carousel().geometry()!.itemSize, -1);
+    });
+
+    for (const [from, to] of [
+        ['full-screen', 'hero'],
+        ['full-screen', 'uncontained'],
+        ['uncontained', 'multi-browse'],
+    ] as const) {
+        it(`lands on the selected item going from ${from} to ${to}`, async () => {
+            host.layout.set(from);
+            await settle();
+
+            host.layout.set(to);
+            host.carousel().index.set(2);
+            await settle();
+            await new Promise((resolve) => setTimeout(resolve, 900));
+
+            const carousel = host.carousel();
+            const item = items()[2].getBoundingClientRect();
+            const bounds = carousel.element.getBoundingClientRect();
+
+            expect(carousel.index()).toBe(2);
+            expect(item.left - bounds.left).toBeCloseTo(16, -1);
+        });
+    }
+
+    it('keeps every item one size under reduced motion', async () => {
+        host.layout.set('multi-browse');
+        await settle();
+        host.carousel()['reducedMotion'].set(true);
+        await settle();
+
+        expect(host.carousel().flow()).toBeTrue();
+        expect(new Set(items().map((item) => item.offsetWidth)).size).toBe(1);
     });
 });

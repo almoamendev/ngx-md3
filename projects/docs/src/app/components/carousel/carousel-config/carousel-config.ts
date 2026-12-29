@@ -2,6 +2,8 @@ import { Component, signal, computed } from '@angular/core';
 import { FormField, form, max, min } from '@angular/forms/signals';
 import {
     CarouselAlignment,
+    CarouselLayout,
+    Checkbox,
     IconButton,
     IconElement,
     InputElement,
@@ -28,6 +30,7 @@ import {
         MaterialIcon,
         IconElement,
         RadioButton,
+        Checkbox,
         Slider,
         InputElement,
         StateComponent,
@@ -39,6 +42,8 @@ import {
 })
 export class CarouselConfig {
     public readonly model = signal({
+        layout: 'multi-browse' as CarouselLayout,
+        multiAspect: false,
         alignment: 'start' as CarouselAlignment,
         itemSize: 200,
         gap: 8,

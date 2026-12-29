@@ -16,6 +16,9 @@
 // item is large, so it fades out as the item narrows.
 md3-carousel-item {
     .demo-slide span {
+        position: relative;
+        // Stays inside the visible part of the item while it is cropped.
+        inset-inline-start: var(--md3-carousel-item-mask-inset);
         transition: opacity var(--md-motion-standard-fast-effects-duration)
             var(--md-motion-standard-fast-effects-easing);
     }
@@ -36,4 +39,31 @@ md3-carousel-item {
     color: rgb(255 255 255);
     text-shadow: 0 0.0625em 0.25em rgb(0 0 0 / 40%);
     white-space: nowrap;
+}
+
+// Full-screen fills the window by default; keep the demo inside the playground.
+md3-carousel.demo-tall {
+    --md3-carousel-height: 28em;
+}
+
+.demo-show-all {
+    align-self: start;
+    margin: 0.25em;
+}
+
+.demo-all {
+    display: grid;
+    gap: 0.5em;
+    margin: 0;
+    padding: 0 1em;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: flex-end;
+        block-size: 9em;
+        padding: 1em;
+        border-radius: var(--md-border-radius-xlarge);
+        color: rgb(255 255 255);
+    }
 }

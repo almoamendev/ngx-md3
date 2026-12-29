@@ -4,6 +4,7 @@ import {
     Carousel,
     CarouselAlignment,
     CarouselItem,
+    CarouselLayout,
     IconButton,
     IconElement,
     MaterialIcon,
@@ -21,7 +22,10 @@ interface DemoSlide {
     id: number;
     label: string;
     gradient: string;
+    ratio: string;
 }
+
+const RATIOS: string[] = ['16/9', '9/16', '1/1', '3/4'];
 
 const PALETTE: string[] = [
     'linear-gradient(135deg, #6750a4, #9a82db)',
@@ -57,6 +61,9 @@ export class CarouselComponent implements OnDestroy {
     private readonly injector = inject(Injector);
     public configOpen = signal(false);
 
+    public layout = signal<CarouselLayout>('multi-browse');
+    public multiAspect = signal<boolean>(false);
+    public showAll = signal<boolean>(false);
     public alignment = signal<CarouselAlignment>('start');
     public itemSize = signal<number>(200);
     public gap = signal<number>(8);
@@ -69,6 +76,7 @@ export class CarouselComponent implements OnDestroy {
             id: index,
             label: `Item ${index + 1}`,
             gradient: PALETTE[index % PALETTE.length],
+            ratio: RATIOS[index % RATIOS.length],
         }));
     });
 
@@ -91,9 +99,12 @@ public alignment = input<CarouselAlignment>('start', {
     alias: 'alignment',
 });
 
-public itemSize = input<number, unknown>(200, {
+public label = input<string>('Carousel', {
+    alias: 'label',
+});
+
+public itemSize = input<number | undefined, unknown>(undefined, {
     alias: 'item-size',
-    transform: numberAttribute,
 });
 
 public smallItemSizeMin = input<number, unknown>(40, {
@@ -106,9 +117,8 @@ public smallItemSizeMax = input<number, unknown>(56, {
     transform: numberAttribute,
 });
 
-public gap = input<number, unknown>(8, {
+public gap = input<number | undefined, unknown>(undefined, {
     alias: 'gap',
-    transform: numberAttribute,
 });
 
 public aspectRatio = input<number | undefined, unknown>(undefined, {
@@ -124,6 +134,8 @@ public readonly lastIndex: Signal<number>;
 public readonly atStart: Signal<boolean>;
 public readonly atEnd: Signal<boolean>;
 public readonly snap: Signal<boolean>;
+public readonly flow: Signal<boolean>;
+public readonly orientation: Signal<CarouselOrientation>;
 public readonly resolvedHeight: Signal<number | undefined>;
 public readonly arrangement: Signal<CarouselArrangement | undefined>;
 
@@ -140,9 +152,9 @@ import {
     CarouselItemSize,
 } from '@almoamendev/ngx-md3';
 
-type CarouselLayout = 'multi-browse';
+type CarouselLayout = 'multi-browse' | 'hero' | 'uncontained' | 'full-screen';
 type CarouselAlignment = 'start' | 'center';
-type CarouselOrientation = 'horizontal';
+type CarouselOrientation = 'horizontal' | 'vertical';
 type CarouselItemSize = 'large' | 'medium' | 'small';`;
 
     public apiUsage: string = `<!-- Component usage -->
@@ -197,6 +209,16 @@ md3-carousel-item {
     }
 </md3-carousel>`;
 
+    public apiLayouts: string = `<md3-carousel carousel-layout="hero" alignment="center">...</md3-carousel>
+
+<!-- Uncontained multi-aspect ratio -->
+<md3-carousel carousel-layout="uncontained">
+    <md3-carousel-item aspect-ratio="16 / 9">...</md3-carousel-item>
+    <md3-carousel-item aspect-ratio="9 / 16">...</md3-carousel-item>
+</md3-carousel>
+
+<md3-carousel carousel-layout="full-screen">...</md3-carousel>`;
+
     public apiHeight: string = `<!-- Items keep their shape as the container resizes -->
 
 <md3-carousel aspect-ratio="16 / 9">...</md3-carousel>
@@ -210,7 +232,7 @@ md3-carousel {
 }
 
 md3-carousel-item {
-    --background-color: rgb(var(--md-scheme-surface-container-high));
+    --background-color: rgb(var(--md-scheme-surface));
     --border-radius: var(--md-border-radius-xlarge);
 }`;
 
@@ -259,12 +281,16 @@ md3-carousel-item {
         }
 
         this.configBinding = bindConfig(config.model, {
+            layout: this.layout() as CarouselLayout,
+            multiAspect: this.multiAspect(),
             alignment: this.alignment(),
             itemSize: this.itemSize(),
             gap: this.gap(),
             itemCount: this.itemCount(),
             aspectRatio: this.aspectRatio(),
         }, (value) => {
+            this.layout.set(value.layout);
+            this.multiAspect.set(value.multiAspect);
             this.alignment.set(value.alignment);
             this.itemSize.set(Number(value.itemSize));
             this.gap.set(Number(value.gap));
